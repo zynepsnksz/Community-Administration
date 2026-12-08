@@ -1,6 +1,7 @@
 import { ActionForm, inputClass } from "@/components/action-form";
 import { Badge, type BadgeTone } from "@/components/badge";
 import { Modal } from "@/components/modal";
+import { CoverField } from "./cover-field";
 import { claimPost, deletePost, publishPost, savePost } from "./actions";
 
 type Status = "waiting" | "in_review" | "ready" | "approved" | "revision" | "published";
@@ -169,6 +170,7 @@ function PostCard({
                   <Labeled label="Yazının linki">
                     <input name="url" type="url" required placeholder="https://medium.com/@hsdhitit/…" className={inputClass} />
                   </Labeled>
+                  <CoverField />
                 </ActionForm>
               </Modal>
             )}

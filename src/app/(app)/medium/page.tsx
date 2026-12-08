@@ -5,12 +5,14 @@ import { getAuthzUser } from "@/lib/authz";
 import { committeesOrFallback } from "@/lib/dev-skip-auth";
 import { canPublishMedium, canUseMediumEditor, inMediumCommittee, isMediumLead } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { addPost, editPost, updatePost } from "./actions";
+import { formatDate } from "@/lib/format";
+import { CoverField } from "./cover-field";
+import { addPost, editPost, removeMediumCover, setMediumCover, updatePost } from "./actions";
 import { leaderboard } from "@/lib/leaderboard";
 import { EditorBoard, type Editor, type Post } from "./editor-board";
 import { Leaderboard } from "./leaderboard";
 
-type Published = { id: string; title: string; author_name: string; url: string };
+type Published = { id: string; title: string; author_name: string; url: string; published_at: string | null; cover_url: string | null };
 
 // Medium: anyone submits a post; the editorial process is only for
 // management and the Medium committee. Below: "En çok yazanlar" and the
@@ -73,6 +75,7 @@ export default async function MediumPage() {
                 <span className="text-slate-600">Yazar (ad soyad)</span>
                 <input name="author_name" required className={inputClass} />
               </label>
+              {lead && <CoverField />}
             </ActionForm>
           </Modal>
         </div>
@@ -110,58 +113,93 @@ export default async function MediumPage() {
         {published.length === 0 ? (
           <p className="text-sm text-slate-500">Henüz yazı yok.</p>
         ) : (
-          <ShowMore className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+          <ShowMore className="space-y-3">
             {published.map((p) => {
               const post = byId.get(p.id);
               return (
-                <li key={p.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-4 py-3">
+                <li key={p.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
                   <a
                     href={p.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-medium text-blue-700 underline-offset-2 hover:underline"
+                    className="flex flex-col gap-3 hover:bg-slate-50 sm:flex-row sm:items-center"
                   >
-                    {p.title}
+                    <div className="flex aspect-video w-full shrink-0 items-center justify-center bg-slate-50 sm:w-56">
+                      {p.cover_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- Medium/Storage images, no optimizer needed
+                        <img src={p.cover_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      ) : (
+                        // eslint-disable-next-line @next/next/no-img-element -- local placeholder
+                        <img src="/hsd-logo.png" alt="" loading="lazy" className="w-1/2 opacity-80" />
+                      )}
+                    </div>
+                    <div className="min-w-0 px-4 pb-3 sm:py-3 sm:pl-0">
+                      <p className="font-medium text-slate-900">{p.title}</p>
+                      <p className="mt-1 text-sm text-slate-500">
+                        {p.author_name}
+                        {p.published_at && <> · {formatDate(p.published_at)}</>}
+                      </p>
+                    </div>
                   </a>
-                  <span className="text-sm text-slate-500">· {p.author_name}</span>
                   {post && (lead || publisher) && (
-                    <Modal label="düzenle" title={p.title} variant="link">
-                      <div className="space-y-5">
-                        {lead && (
-                          <ActionForm action={editPost} submitLabel="Kaydet" className="grid gap-3">
-                            <input type="hidden" name="id" value={p.id} />
-                            <label className="grid gap-1 text-sm">
-                              <span className="text-slate-600">Başlık</span>
-                              <input name="title" required defaultValue={p.title} className={inputClass} />
-                            </label>
-                            <label className="grid gap-1 text-sm">
-                              <span className="text-slate-600">Link</span>
-                              <input name="url" type="url" required defaultValue={p.url} className={inputClass} />
-                            </label>
-                            <label className="grid gap-1 text-sm">
-                              <span className="text-slate-600">Yazar (listeden seç ya da yaz)</span>
-                              <input
-                                name="author_name"
-                                required
-                                list="medium-authors"
-                                defaultValue={p.author_name}
-                                autoComplete="off"
-                                className={inputClass}
-                              />
-                            </label>
-                          </ActionForm>
-                        )}
-                        {publisher && (
-                          <ActionForm action={updatePost} submitLabel="Yayından geri al" danger className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-4">
-                            <input type="hidden" name="id" value={post.id} />
-                            <input type="hidden" name="status" value="revision" />
-                            <input type="hidden" name="editor_id" value={post.editor_id ?? ""} />
-                            <input type="hidden" name="editor_note" value={post.editor_note} />
-                            <span className="text-sm text-slate-600">Yazı listeden çıkar, süreçte &quot;Revize geldi&quot; olur.</span>
-                          </ActionForm>
-                        )}
-                      </div>
-                    </Modal>
+                    <div className="border-t border-slate-100 px-4 py-1.5 text-right">
+                      <Modal label="düzenle" title={p.title} variant="link">
+                        <div className="space-y-5 text-left">
+                          {lead && (
+                            <ActionForm action={editPost} submitLabel="Kaydet" className="grid gap-3">
+                              <input type="hidden" name="id" value={p.id} />
+                              <input type="hidden" name="url_before" value={p.url} />
+                              <label className="grid gap-1 text-sm">
+                                <span className="text-slate-600">Başlık</span>
+                                <input name="title" required defaultValue={p.title} className={inputClass} />
+                              </label>
+                              <label className="grid gap-1 text-sm">
+                                <span className="text-slate-600">Link</span>
+                                <input name="url" type="url" required defaultValue={p.url} className={inputClass} />
+                              </label>
+                              <label className="grid gap-1 text-sm">
+                                <span className="text-slate-600">Yazar (listeden seç ya da yaz)</span>
+                                <input
+                                  name="author_name"
+                                  required
+                                  list="medium-authors"
+                                  defaultValue={p.author_name}
+                                  autoComplete="off"
+                                  className={inputClass}
+                                />
+                              </label>
+                            </ActionForm>
+                          )}
+                          {lead && (
+                            <div className="space-y-2 border-t border-slate-200 pt-4">
+                              <p className="text-sm font-medium">Kapak fotoğrafı</p>
+                              <ActionForm action={setMediumCover} submitLabel="Yükle" resetOnSuccess>
+                                <input type="hidden" name="id" value={p.id} />
+                                <input name="cover" type="file" required accept="image/jpeg,image/png,image/webp" className="text-sm" />
+                              </ActionForm>
+                              <p className="text-xs text-slate-500">
+                                JPG, PNG ya da WEBP, en fazla 2 MB. Yüklemezsen yazının Medium görseli denenir, bulunamazsa HSD logosu görünür.
+                              </p>
+                              {p.cover_url?.includes("/storage/v1/object/public/covers/") && (
+                                <ActionForm action={removeMediumCover} submitLabel="Kapağı kaldır" danger>
+                                  <input type="hidden" name="id" value={p.id} />
+                                  <input type="hidden" name="url" value={p.url} />
+                                </ActionForm>
+                              )}
+                            </div>
+                          )}
+                          {publisher && (
+                            <ActionForm action={updatePost} submitLabel="Yayından geri al" danger className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-4">
+                              <input type="hidden" name="id" value={post.id} />
+                              <input type="hidden" name="status" value="revision" />
+                              <input type="hidden" name="editor_id" value={post.editor_id ?? ""} />
+                              <input type="hidden" name="editor_note" value={post.editor_note} />
+                              <span className="text-sm text-slate-600">Yazı listeden çıkar, süreçte &quot;Revize geldi&quot; olur.</span>
+                            </ActionForm>
+                          )}
+                        </div>
+                      </Modal>
+                    </div>
                   )}
                 </li>
               );
