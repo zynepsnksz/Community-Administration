@@ -17,20 +17,28 @@ type AccessStatus = "ok" | "must_change_password" | "pending" | "no_access";
 // The signed-in user and their access status (see access_status() in SQL).
 // Redirects to /login without a session and signs out users who are inactive,
 // not yet approved or no longer invited. Wrapped in cache() so a request looks it up once.
+// The signed-in user's id from the session token. getClaims() verifies the
+// token's signature; every database call verifies it again and
+// access_status() below checks the account itself (active, approved, invited).
+export const getSessionUserId = cache(async (): Promise<string> => {
+  if (isAuthSkipped) return PREVIEW_USER.id;
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const id = data?.claims?.sub;
+  if (!id) redirect("/login");
+  return id;
+});
+
 const getSessionUser = cache(async () => {
   if (isAuthSkipped) return { user: PREVIEW_USER as CurrentUser, status: "ok" as AccessStatus };
 
+  const userId = await getSessionUserId();
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
   const [{ data: profile }, { data: status }] = await Promise.all([
     supabase
       .from("profiles")
       .select("id, full_name, email, global_role")
-      .eq("id", user.id)
+      .eq("id", userId)
       .maybeSingle(),
     supabase.rpc("access_status"),
   ]);
