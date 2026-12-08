@@ -1,0 +1,112 @@
+// Migration 0006: dashboard calendar and notes. Run: npm test
+import { test, before } from "node:test";
+import assert from "node:assert/strict";
+import { createTestDb } from "./helpers/db.mjs";
+
+let t;
+const u = {};
+let youtube, medium;
+
+before(async () => {
+  t = await createTestDb();
+  youtube = await t.committeeId("youtube");
+  medium = await t.committeeId("medium");
+  u.ambassador = await t.addUser({ email: "elci@x.com", globalRole: "ambassador" });
+  u.assistant = await t.addUser({ email: "yardimci@x.com", globalRole: "ambassador_assistant" });
+  u.ytHead = await t.addUser({ email: "ytbaskan@x.com", committees: { youtube: "head" } });
+  u.ytCore = await t.addUser({ email: "ytcore@x.com", committees: { youtube: "core" } });
+  u.medHead = await t.addUser({ email: "medbaskan@x.com", committees: { medium: "head" } });
+  u.medCore = await t.addUser({ email: "medcore@x.com", committees: { medium: "core" } });
+  u.member = await t.addUser({ email: "uye@x.com" });
+});
+
+const err = (user, sql, params) => t.rpcError(user, sql, params);
+const rows = (user, sql, params = []) => t.as(user, async () => (await t.db.query(sql, params)).rows);
+const scalar = async (user, sql, params) => Object.values((await rows(user, sql, params))[0])[0];
+
+test("calendar: core team suggests, the ambassador adds and approves", async () => {
+  const suggestion = await scalar(u.ytCore, `select public.event_suggest('Kariyer günü', '2026-12-18', 'Salon A')`);
+  assert.ok(suggestion);
+  assert.ok(await scalar(u.assistant, `select public.event_suggest('Workshop', '2026-12-19', '')`));
+  assert.match(await err(u.member, `select public.event_suggest('X', '2026-12-18', '')`), /NOT_ALLOWED/);
+  assert.match(await err(u.ytCore, `select public.event_suggest(' ', '2026-12-18', '')`), /INVALID_TITLE/);
+  assert.match(await err(u.ytCore, `select public.event_add('X', '2026-12-18', '')`), /NOT_ALLOWED/);
+  assert.match(await err(u.ytHead, `select public.event_review($1, true)`, [suggestion]), /NOT_ALLOWED/);
+
+  // Pending: only the suggester and the ambassador see it.
+  const titles = async (user) => (await rows(user, `select title from public.calendar_events order by title`)).map((r) => r.title);
+  assert.deepEqual(await titles(u.member), []);
+  assert.deepEqual(await titles(u.ytCore), ["Kariyer günü"]);
+  assert.deepEqual(await titles(u.ambassador), ["Kariyer günü", "Workshop"]);
+
+  assert.equal(await err(u.ambassador, `select public.event_review($1, true)`, [suggestion]), null);
+  assert.match(await err(u.ambassador, `select public.event_review($1, false)`, [suggestion]), /EVENT_NOT_FOUND/);
+  assert.ok(await scalar(u.ambassador, `select public.event_add('Tanışma toplantısı', '2026-12-10', '')`));
+  assert.deepEqual(await titles(u.member), ["Kariyer günü", "Tanışma toplantısı"]);
+
+  // Deleting: the ambassador any, a suggester only their pending one.
+  assert.match(await err(u.ytCore, `select public.event_delete($1)`, [suggestion]), /NOT_ALLOWED/);
+  assert.equal(await err(u.ambassador, `select public.event_delete($1)`, [suggestion]), null);
+});
+
+test("notes: who may write to which audience", async () => {
+  const add = (user, audience, committee = null, kind = "note") =>
+    err(user, `select public.note_add($1, $2, $3, 'not')`, [audience, committee, kind]);
+
+  // Committee member: everyone, own head, ambassador.
+  assert.equal(await add(u.ytCore, "everyone"), null);
+  assert.equal(await add(u.ytCore, "committee_head", youtube), null);
+  assert.match(await add(u.ytCore, "committee_head", medium), /INVALID_AUDIENCE/);
+  assert.equal(await add(u.ytCore, "ambassador"), null);
+  assert.match(await add(u.ytCore, "leaders"), /INVALID_AUDIENCE/);
+  assert.match(await add(u.ytCore, "everyone", null, "announcement"), /NOT_ALLOWED/);
+
+  // Head and assistant: leaders or ambassador only.
+  assert.equal(await add(u.ytHead, "leaders"), null);
+  assert.equal(await add(u.ytHead, "ambassador"), null);
+  assert.match(await add(u.ytHead, "everyone"), /INVALID_AUDIENCE/);
+  assert.equal(await add(u.assistant, "leaders"), null);
+
+  // Member without a committee: everyone or ambassador.
+  assert.equal(await add(u.member, "everyone"), null);
+  assert.match(await add(u.member, "committee_head", youtube), /INVALID_AUDIENCE/);
+
+  // Ambassador: everyone, leaders or one committee, with a kind.
+  assert.equal(await add(u.ambassador, "everyone", null, "announcement"), null);
+  assert.equal(await add(u.ambassador, "leaders", null, "feedback"), null);
+  assert.equal(await add(u.ambassador, "committee", medium, "report"), null);
+  assert.match(await add(u.ambassador, "ambassador"), /INVALID_AUDIENCE/);
+  assert.match(await err(u.member, `select public.note_add('everyone', null, 'note', '  ')`), /INVALID_BODY/);
+});
+
+test("notes: who reads which note", async () => {
+  const seen = async (user) =>
+    (await rows(user, `select a.email, n.audience, n.kind from public.dashboard_notes n
+                       join public.profiles a on a.id = n.author_id`))
+      .map((r) => `${r.email.split("@")[0]}>${r.audience}${r.kind === "note" ? "" : `:${r.kind}`}`)
+      .sort();
+
+  const all = await seen(u.ambassador);
+  assert.equal(all.length, 10);
+
+  assert.deepEqual(await seen(u.member), [
+    "elci>everyone:announcement", "uye>everyone", "ytcore>everyone",
+  ]);
+  assert.deepEqual(await seen(u.ytHead), [
+    "elci>everyone:announcement", "elci>leaders:feedback", "uye>everyone",
+    "yardimci>leaders", "ytbaskan>ambassador", "ytbaskan>leaders",
+    "ytcore>committee_head", "ytcore>everyone",
+  ]);
+  assert.deepEqual(await seen(u.medHead), [
+    "elci>committee:report", "elci>everyone:announcement", "elci>leaders:feedback", "uye>everyone",
+    "yardimci>leaders", "ytbaskan>leaders", "ytcore>everyone",
+  ]);
+  assert.deepEqual(await seen(u.medCore), [
+    "elci>committee:report", "elci>everyone:announcement", "uye>everyone", "ytcore>everyone",
+  ]);
+
+  // Delete: author or ambassador.
+  const [{ id }] = await rows(u.ytCore, `select id from public.dashboard_notes where audience = 'ambassador' and author_id = $1`, [u.ytCore]);
+  assert.match(await err(u.ytHead, `select public.note_delete($1)`, [id]), /NOT_ALLOWED/);
+  assert.equal(await err(u.ytCore, `select public.note_delete($1)`, [id]), null);
+});
