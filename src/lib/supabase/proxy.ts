@@ -44,10 +44,11 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Do not put code between createServerClient and getUser().
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Do not put code between createServerClient and getClaims(). getClaims()
+  // refreshes an expired session and verifies the token's signature (with the
+  // project's public key when it uses signing keys, so without a round trip).
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub;
 
   if (!user && !isPublic(pathname)) {
     const url = request.nextUrl.clone();
