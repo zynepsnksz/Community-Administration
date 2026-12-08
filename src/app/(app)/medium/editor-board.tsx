@@ -51,7 +51,7 @@ export function EditorBoard({
   return open.length === 0 ? (
     <p className="text-sm text-slate-500">Süreçte yazı yok.</p>
   ) : (
-    <ul className="space-y-3">
+    <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
       {open.map((p) => (
         <PostCard key={p.id} post={p} editors={editors} editorName={editorName(p.editor_id)} {...rights} />
       ))}
@@ -75,90 +75,112 @@ function PostCard({
   const waiting = post.status === "waiting";
 
   return (
-    <li className="rounded-xl border border-slate-200 bg-white p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="font-medium">{post.title}</p>
-          <p className="text-sm text-slate-600">
-            {post.author_name}
-            {editorName && <> · Editör: {editorName}</>}
-          </p>
-        </div>
-        <Badge tone={status.tone}>{status.label}</Badge>
-      </div>
-
-      {post.revision_note && (
-        <p className="mt-3 whitespace-pre-line rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900">
-          <span className="font-medium">Revize: </span>
-          {post.revision_note}
+    <li className="flex items-center">
+      <Modal
+        variant="row"
+        title={post.title}
+        label={
+          <>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-medium">{post.title}</span>
+              <span className="block truncate text-xs text-slate-500">
+                {post.author_name}
+                {editorName && <> · Editör: {editorName}</>}
+                {post.revision_note && <span className="text-red-700"> · Revize var</span>}
+              </span>
+            </span>
+            <Badge tone={status.tone}>{status.label}</Badge>
+          </>
+        }
+      >
+        <p className="-mt-2 text-sm text-slate-600">
+          {post.author_name}
+          {editorName && <> · Editör: {editorName}</>}
+          {post.url && (
+            <>
+              {" · "}
+              <a href={post.url} target="_blank" rel="noopener noreferrer" className="underline">Taslağı aç</a>
+            </>
+          )}
         </p>
-      )}
 
-      {waiting && canClaim && (
-        <ActionForm action={claimPost} submitLabel="İncelemeye başla" className="mt-3">
-          <input type="hidden" name="id" value={post.id} />
-          <span className="text-sm text-slate-500">Seni editör yapar, durum &quot;İncelemeye alındı&quot; olur.</span>
-        </ActionForm>
-      )}
+        {waiting && !lead && post.editor_note && (
+          <p className="whitespace-pre-line rounded-lg bg-slate-50 px-3 py-2 text-sm">{post.editor_note}</p>
+        )}
 
-      {(!waiting || lead) && (
-        <ActionForm action={updatePost} submitLabel="Kaydet" className="mt-3 grid gap-3 sm:grid-cols-2">
-          <input type="hidden" name="id" value={post.id} />
-          <Labeled label="Durum">
-            <select name="status" defaultValue={post.status} className={inputClass}>
-              {(lead ? (["waiting", ...EDITABLE] as Status[]) : EDITABLE).map((s) => (
-                <option key={s} value={s}>{STATUSES[s].label}</option>
-              ))}
-            </select>
-          </Labeled>
-          {lead ? (
-            <Labeled label="İnceleyen editör">
-              <select name="editor_id" defaultValue={post.editor_id ?? ""} className={inputClass}>
-                <option value="">Seçilmedi (Boşta)</option>
-                {editors.map((e) => (
-                  <option key={e.id} value={e.id}>{e.full_name}</option>
+        {post.revision_note && (
+          <p className="whitespace-pre-line rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900">
+            <span className="font-medium">Revize: </span>
+            {post.revision_note}
+          </p>
+        )}
+
+        {waiting && canClaim && (
+          <ActionForm action={claimPost} submitLabel="İncelemeye başla">
+            <input type="hidden" name="id" value={post.id} />
+            <span className="text-sm text-slate-500">Seni editör yapar, durum &quot;İncelemeye alındı&quot; olur.</span>
+          </ActionForm>
+        )}
+
+        {(!waiting || lead) && (
+          <ActionForm action={updatePost} submitLabel="Kaydet" className="grid gap-3 sm:grid-cols-2">
+            <input type="hidden" name="id" value={post.id} />
+            <Labeled label="Durum">
+              <select name="status" defaultValue={post.status} className={inputClass}>
+                {(lead ? (["waiting", ...EDITABLE] as Status[]) : EDITABLE).map((s) => (
+                  <option key={s} value={s}>{STATUSES[s].label}</option>
                 ))}
               </select>
             </Labeled>
-          ) : (
-            <input type="hidden" name="editor_id" value={post.editor_id ?? ""} />
-          )}
-          <div className="sm:col-span-2">
-            <Labeled label="Editör notu">
-              <textarea name="editor_note" rows={2} defaultValue={post.editor_note} className={inputClass} />
+            {lead ? (
+              <Labeled label="İnceleyen editör">
+                <select name="editor_id" defaultValue={post.editor_id ?? ""} className={inputClass}>
+                  <option value="">Seçilmedi (Boşta)</option>
+                  {editors.map((e) => (
+                    <option key={e.id} value={e.id}>{e.full_name}</option>
+                  ))}
+                </select>
+              </Labeled>
+            ) : (
+              <input type="hidden" name="editor_id" value={post.editor_id ?? ""} />
+            )}
+            <div className="sm:col-span-2">
+              <Labeled label="Editör notu">
+                <textarea name="editor_note" rows={2} defaultValue={post.editor_note} className={inputClass} />
+              </Labeled>
+            </div>
+          </ActionForm>
+        )}
+
+        {lead && (
+          <ActionForm action={setRevisionNote} submitLabel="Notu kaydet" className="grid gap-2">
+            <input type="hidden" name="id" value={post.id} />
+            <Labeled label="Gelen revize (editöre not)">
+              <textarea name="note" rows={2} defaultValue={post.revision_note} className={inputClass} />
             </Labeled>
-          </div>
-        </ActionForm>
-      )}
+          </ActionForm>
+        )}
 
-      {lead && (
-        <ActionForm action={setRevisionNote} submitLabel="Notu kaydet" className="mt-3 grid gap-2">
-          <input type="hidden" name="id" value={post.id} />
-          <Labeled label="Gelen revize (editöre not)">
-            <textarea name="note" rows={2} defaultValue={post.revision_note} className={inputClass} />
-          </Labeled>
-        </ActionForm>
-      )}
-
-      {(publisher || lead) && (
-        <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
-          {publisher && (
-            <Modal label="✓ Yayına alındı" title={`${post.title}: yayına alındı`} variant="primary">
-              <ActionForm action={publishPost} submitLabel="Kaydet" className="grid gap-3">
+        {(publisher || lead) && (
+          <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
+            {publisher && (
+              <Modal label="✓ Yayına alındı" title={`${post.title}: yayına alındı`} variant="primary">
+                <ActionForm action={publishPost} submitLabel="Kaydet" className="grid gap-3">
+                  <input type="hidden" name="id" value={post.id} />
+                  <Labeled label="Yazının linki">
+                    <input name="url" type="url" required placeholder="https://medium.com/@hsdhitit/…" className={inputClass} />
+                  </Labeled>
+                </ActionForm>
+              </Modal>
+            )}
+            {lead && (
+              <ActionForm action={deletePost} submitLabel="Sil" danger confirmText={`"${post.title}" silinsin mi?`}>
                 <input type="hidden" name="id" value={post.id} />
-                <Labeled label="Yazının linki">
-                  <input name="url" type="url" required placeholder="https://medium.com/@hsdhitit/…" className={inputClass} />
-                </Labeled>
               </ActionForm>
-            </Modal>
-          )}
-          {lead && (
-            <ActionForm action={deletePost} submitLabel="Sil" danger confirmText={`"${post.title}" silinsin mi?`}>
-              <input type="hidden" name="id" value={post.id} />
-            </ActionForm>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
+      </Modal>
     </li>
   );
 }

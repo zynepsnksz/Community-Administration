@@ -14,7 +14,7 @@ export function Modal({
   label: ReactNode;
   title: string;
   children: ReactNode;
-  variant?: "primary" | "secondary" | "link";
+  variant?: "primary" | "secondary" | "link" | "row";
 }) {
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -30,6 +30,7 @@ export function Modal({
     primary: "rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-700",
     secondary: "rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50",
     link: "text-sm text-slate-500 hover:text-slate-900",
+    row: "flex w-full min-w-0 items-center gap-3 px-3 py-2.5 text-left hover:bg-slate-50",
   }[variant];
 
   return (
