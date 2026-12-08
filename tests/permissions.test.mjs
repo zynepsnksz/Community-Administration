@@ -157,6 +157,38 @@ test("committee roles: assign, one head per committee, remove", async () => {
   assert.equal(rows[0].n, 0);
 });
 
+test("roles and committees: only the ambassador and assistant; nobody else, not oneself", async () => {
+  const setC = (actor, target, committee, role) =>
+    t.rpcError(actor, `select public.admin_set_committee_role($1, $2, $3)`, [target, committee, role]);
+  const setG = (actor, target, role) =>
+    t.rpcError(actor, `select public.admin_set_global_role($1, $2)`, [target, role]);
+  for (const who of [u.head, u.vice, u.core, u.member]) {
+    assert.match(await setC(who, u.member, medium, "head"), /NOT_ALLOWED/);
+    assert.match(await setC(who, who, medium, "head"), /NOT_ALLOWED/);
+    assert.match(await setG(who, who, "ambassador_assistant"), /NOT_ALLOWED/);
+  }
+  // With the assistant's rules set to direct (the ambassador can do that):
+  await t.db.query(`update public.permission_rules set needs_approval = false
+    where role = 'ambassador_assistant' and action in ('user.set_committee_role', 'user.set_global_role')`);
+  try {
+    assert.equal(await setC(u.assistant, u.member, medium, "head"), null);
+    assert.equal(await setC(u.assistant, u.member, medium, null), null);
+    assert.match(await setC(u.assistant, u.assistant, medium, "head"), /CANNOT_CHANGE_SELF_OR_AMBASSADOR/);
+    assert.match(await setG(u.assistant, u.assistant, "member"), /CANNOT_CHANGE_SELF_OR_AMBASSADOR/);
+    assert.match(await setG(u.assistant, u.member, "ambassador"), /INVALID_ROLE/);
+    assert.match(await setG(u.assistant, u.assistant, "ambassador"), /INVALID_ROLE|CANNOT_CHANGE/);
+    assert.match(await setG(u.assistant, u.ambassador, "member"), /CANNOT_CHANGE_SELF_OR_AMBASSADOR/);
+  } finally {
+    await t.db.query(`update public.permission_rules set needs_approval = true
+      where role = 'ambassador_assistant' and action in ('user.set_committee_role', 'user.set_global_role')`);
+  }
+  // The ambassador may put themselves into a committee; their global role stays.
+  assert.equal(await setC(u.ambassador, u.ambassador, medium, "core"), null);
+  assert.equal(await setC(u.ambassador, u.ambassador, medium, null), null);
+  const { rows } = await t.db.query(`select global_role from public.profiles where id = $1`, [u.ambassador]);
+  assert.equal(rows[0].global_role, "ambassador");
+});
+
 test("deactivation ends access and sessions; self and ambassador are protected", async () => {
   const setActive = (actor, target, active) =>
     t.rpcError(actor, `select public.admin_set_active($1, $2)`, [target, active]);

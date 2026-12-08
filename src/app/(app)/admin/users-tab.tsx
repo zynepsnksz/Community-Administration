@@ -39,9 +39,11 @@ function UserCard({ profile: p, data, isSelf }: { profile: AdminProfile; data: A
   const protectedUser = isSelf || isAmbassador;
   const memberships = members.filter((m) => m.user_id === p.id);
   const committeeName = (id: string) => committees.find((c) => c.id === id)?.name ?? "?";
-  const editableCommittees = committees.filter(
-    (c) => c.is_active && can(authz, "user.set_committee_role", c.id),
-  );
+  // Only the ambassador changes their own committee role (0017).
+  const selfBlocked = isSelf && authz.globalRole !== "ambassador";
+  const editableCommittees = selfBlocked
+    ? []
+    : committees.filter((c) => c.is_active && can(authz, "user.set_committee_role", c.id));
 
   const canGlobal = !protectedUser && can(authz, "user.set_global_role");
   const activeAction = p.is_active ? "user.deactivate" : "user.reactivate";
@@ -66,17 +68,17 @@ function UserCard({ profile: p, data, isSelf }: { profile: AdminProfile; data: A
         </div>
       </div>
 
-      {memberships.length > 0 && (
-        <p className="mt-2 text-sm text-slate-600">
-          {memberships
-            .map((m) => `${committeeName(m.committee_id)} · ${COMMITTEE_ROLE_LABELS[m.role]}`)
-            .join(", ")}
-        </p>
-      )}
+      <p className="mt-2 text-sm text-slate-600">
+        {memberships.length > 0
+          ? memberships.map((m) => `${committeeName(m.committee_id)} · ${COMMITTEE_ROLE_LABELS[m.role]}`).join(", ")
+          : !isAmbassador && <span className="text-slate-400">Komitesi yok</span>}
+      </p>
 
       {hasActions && (
         <details className="mt-3">
-          <summary className="cursor-pointer text-sm text-slate-600 hover:text-slate-900">Düzenle</summary>
+          <summary className="inline-block cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">
+            Düzenle (rol, komite)
+          </summary>
           <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
             {canGlobal && (
               <ActionForm action={setGlobalRole} submitLabel="Kaydet">
@@ -93,7 +95,7 @@ function UserCard({ profile: p, data, isSelf }: { profile: AdminProfile; data: A
             {editableCommittees.length > 0 && (
               <ActionForm action={setCommitteeRole} submitLabel="Kaydet">
                 <input type="hidden" name="user_id" value={p.id} />
-                <label className="text-sm text-slate-600">Komite</label>
+                <label className="text-sm text-slate-600">Komite ve görev</label>
                 <select name="committee_id" className={inputClass}>
                   {editableCommittees.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
