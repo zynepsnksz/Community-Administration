@@ -3,6 +3,12 @@
 // Never run this against the production project.
 // Usage: npm run db:mark-dev -- <proje-ref>
 import { connectDb, projectRefs } from "./lib/db.mjs";
+import { envFile, isProductionEnv } from "./lib/env.mjs";
+
+if (isProductionEnv) {
+  console.error(`${envFile} canlı ortam dosyası: db:mark-dev burada çalıştırılamaz.`);
+  process.exit(1);
+}
 
 const ref = process.argv[2];
 const { apiRef, dbRef } = projectRefs();

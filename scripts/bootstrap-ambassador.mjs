@@ -27,6 +27,7 @@ try {
   await sql`
     update public.profiles
     set global_role = 'ambassador',
+        approval_status = 'approved',
         is_active = true,
         must_change_password = true,
         full_name = coalesce(nullif(${fullName}, ''), full_name)
