@@ -2,24 +2,35 @@
   "name": "hsd-hitit",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:migrate": "node --disable-warning=ExperimentalWarning scripts/migrate.mjs",
+    "db:mark-dev": "node --disable-warning=ExperimentalWarning scripts/mark-dev.mjs",
+    "bootstrap:ambassador": "node --disable-warning=ExperimentalWarning scripts/bootstrap-ambassador.mjs",
+    "test": "node --test --disable-warning=ExperimentalWarning \"tests/**/*.test.mjs\""
   },
   "dependencies": {
-    "next": "16.4.3",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.118.0",
+    "next": "^16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.0",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "dotenv": "^18.0.9",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "^16.4.6",
+    "postgres": "^3.4.9",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
