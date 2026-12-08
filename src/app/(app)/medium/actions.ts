@@ -26,6 +26,17 @@ export async function updatePost(_prev: ActionState, formData: FormData) {
   );
 }
 
+// One Kaydet in the post window: status, editor and editor note, plus the
+// revision note when the form carries it (only for Medium head and
+// management) and it changed. Each part keeps its own permission check.
+export async function savePost(prev: ActionState, formData: FormData) {
+  const result = await updatePost(prev, formData);
+  if (result.error || !formData.has("revision_note")) return result;
+  const note = str(formData, "revision_note");
+  if (note === str(formData, "revision_note_before")) return result;
+  return runRpc("medium_post_revision_note", { p_id: str(formData, "id"), p_note: note }, PATHS);
+}
+
 // Title, link and author of a post (Medium head and management, 0014).
 export async function editPost(_prev: ActionState, formData: FormData) {
   return runRpc(

@@ -1,7 +1,7 @@
 import { ActionForm, inputClass } from "@/components/action-form";
 import { Badge, type BadgeTone } from "@/components/badge";
 import { Modal } from "@/components/modal";
-import { claimPost, deletePost, publishPost, setRevisionNote, updatePost } from "./actions";
+import { claimPost, deletePost, publishPost, savePost } from "./actions";
 
 type Status = "waiting" | "in_review" | "ready" | "approved" | "revision" | "published";
 
@@ -108,7 +108,7 @@ function PostCard({
           <p className="whitespace-pre-line rounded-lg bg-slate-50 px-3 py-2 text-sm">{post.editor_note}</p>
         )}
 
-        {post.revision_note && (
+        {post.revision_note && !lead && (
           <p className="whitespace-pre-line rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900">
             <span className="font-medium">Revize: </span>
             {post.revision_note}
@@ -123,7 +123,7 @@ function PostCard({
         )}
 
         {(!waiting || lead) && (
-          <ActionForm action={updatePost} submitLabel="Kaydet" className="grid gap-3 sm:grid-cols-2">
+          <ActionForm action={savePost} submitLabel="Kaydet" className="grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="id" value={post.id} />
             <Labeled label="Durum">
               <select name="status" defaultValue={post.status} className={inputClass}>
@@ -149,15 +149,14 @@ function PostCard({
                 <textarea name="editor_note" rows={2} defaultValue={post.editor_note} className={inputClass} />
               </Labeled>
             </div>
-          </ActionForm>
-        )}
-
-        {lead && (
-          <ActionForm action={setRevisionNote} submitLabel="Notu kaydet" className="grid gap-2">
-            <input type="hidden" name="id" value={post.id} />
-            <Labeled label="Gelen revize (editöre not)">
-              <textarea name="note" rows={2} defaultValue={post.revision_note} className={inputClass} />
-            </Labeled>
+            {lead && (
+              <div className="sm:col-span-2">
+                <input type="hidden" name="revision_note_before" value={post.revision_note} />
+                <Labeled label="Gelen revize (editöre not)">
+                  <textarea name="revision_note" rows={2} defaultValue={post.revision_note} className={inputClass} />
+                </Labeled>
+              </div>
+            )}
           </ActionForm>
         )}
 
