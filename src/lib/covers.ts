@@ -21,17 +21,23 @@ export function checkCover(file: File): string | null {
   return null;
 }
 
-async function removeOld(supabase: SupabaseClient, linkId: string) {
-  await supabase.storage.from("covers").remove(Object.values(TYPES).map((ext) => `youtube/${linkId}.${ext}`));
+// YouTube link covers live under youtube/ (link_set_cover), Medium post
+// covers under medium/ (medium_post_set_cover, 0016).
+type Kind = { folder: "youtube" | "medium"; rpc: string };
+const YOUTUBE: Kind = { folder: "youtube", rpc: "link_set_cover" };
+const MEDIUM: Kind = { folder: "medium", rpc: "medium_post_set_cover" };
+
+async function removeOld(supabase: SupabaseClient, id: string, kind: Kind = YOUTUBE) {
+  await supabase.storage.from("covers").remove(Object.values(TYPES).map((ext) => `${kind.folder}/${id}.${ext}`));
 }
 
 // Uploads the file and saves its address on the link. Storage policies and
 // link_set_cover both check the permission.
-export async function saveCover(supabase: SupabaseClient, linkId: string, file: File): Promise<string | null> {
+export async function saveCover(supabase: SupabaseClient, linkId: string, file: File, kind: Kind = YOUTUBE): Promise<string | null> {
   const invalid = checkCover(file);
   if (invalid) return invalid;
-  await removeOld(supabase, linkId);
-  const path = `youtube/${linkId}.${TYPES[file.type]}`;
+  await removeOld(supabase, linkId, kind);
+  const path = `${kind.folder}/${linkId}.${TYPES[file.type]}`;
   const { error } = await supabase.storage.from("covers").upload(path, file, {
     contentType: file.type,
     upsert: true,
@@ -39,13 +45,17 @@ export async function saveCover(supabase: SupabaseClient, linkId: string, file: 
   if (error) return /row-level security|unauthorized|403/i.test(error.message) ? "NOT_ALLOWED" : "COVER_UPLOAD_FAILED";
   // ?v= so browsers load the new image after a replacement.
   const url = `${supabase.storage.from("covers").getPublicUrl(path).data.publicUrl}?v=${Date.now()}`;
-  const { error: rpcError } = await supabase.rpc("link_set_cover", { p_id: linkId, p_cover_url: url });
+  const { error: rpcError } = await supabase.rpc(kind.rpc, { p_id: linkId, p_cover_url: url });
   return rpcError ? (/^[A-Z_]+$/.test(rpcError.message) ? rpcError.message : "unknown") : null;
 }
 
-export async function clearCover(supabase: SupabaseClient, linkId: string): Promise<string | null> {
-  const { error } = await supabase.rpc("link_set_cover", { p_id: linkId, p_cover_url: null });
+export async function clearCover(supabase: SupabaseClient, linkId: string, kind: Kind = YOUTUBE): Promise<string | null> {
+  const { error } = await supabase.rpc(kind.rpc, { p_id: linkId, p_cover_url: null });
   if (error) return /^[A-Z_]+$/.test(error.message) ? error.message : "unknown";
-  await removeOld(supabase, linkId);
+  await removeOld(supabase, linkId, kind);
   return null;
 }
+
+export const saveMediumCover = (supabase: SupabaseClient, postId: string, file: File) =>
+  saveCover(supabase, postId, file, MEDIUM);
+export const clearMediumCover = (supabase: SupabaseClient, postId: string) => clearCover(supabase, postId, MEDIUM);

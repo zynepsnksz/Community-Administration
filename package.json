@@ -11,7 +11,8 @@
     "db:migrate": "node --disable-warning=ExperimentalWarning scripts/migrate.mjs",
     "db:mark-dev": "node --disable-warning=ExperimentalWarning scripts/mark-dev.mjs",
     "bootstrap:ambassador": "node --disable-warning=ExperimentalWarning scripts/bootstrap-ambassador.mjs",
-    "test": "node --test --disable-warning=ExperimentalWarning \"tests/**/*.test.mjs\""
+    "test": "node --test --disable-warning=ExperimentalWarning \"tests/**/*.test.mjs\"",
+    "backfill:medium-covers": "node --disable-warning=ExperimentalWarning scripts/backfill-medium-covers.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
