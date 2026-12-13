@@ -22,7 +22,11 @@ export async function suggestSpeaker(_prev: ActionState, formData: FormData) {
 }
 
 export async function setSuggestionStatus(_prev: ActionState, formData: FormData) {
-  return runRpc("yt_set_status", { p_id: str(formData, "id"), p_status: str(formData, "status") }, PATH);
+  return runRpc(
+    "yt_set_status",
+    { p_id: str(formData, "id"), p_status: str(formData, "status"), p_reason: str(formData, "reason") || null },
+    PATH,
+  );
 }
 
 export async function setSuggestionNotes(_prev: ActionState, formData: FormData) {

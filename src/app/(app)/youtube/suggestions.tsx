@@ -129,19 +129,30 @@ function GuestCard({ s, authz, youtubeId }: { s: Suggestion; authz: AuthzUser; y
           const to = YT_STATUSES[m.to];
           const final = to.tone === "red";
           const label = m.to === "questions_sent" ? "Soruları onayla → Konuşmacıya gönderildi" : `→ ${to.label}`;
+          const pending = requiresApproval(authz, m.action as Action, youtubeId) && (
+            <span className="text-xs text-amber-700">(onaya düşer)</span>
+          );
+          if (final) {
+            // Closing moves ask why; the suggester gets the reason in Bildirimler.
+            return (
+              <Modal key={m.to} label={label} title={`${s.speaker_full_name}: ${to.label}`}>
+                <ActionForm action={setSuggestionStatus} submitLabel={`"${to.label}" olarak işaretle`} danger className="grid gap-3">
+                  <input type="hidden" name="id" value={s.id} />
+                  <input type="hidden" name="status" value={m.to} />
+                  <Labeled label="Neden? (öneren kişiye bildirim olarak gider)">
+                    <textarea name="reason" required rows={3} className={inputClass} />
+                  </Labeled>
+                  <p className="text-xs text-slate-500">Konuk listeden çıkar.</p>
+                  {pending}
+                </ActionForm>
+              </Modal>
+            );
+          }
           return (
-            <ActionForm
-              key={m.to}
-              action={setSuggestionStatus}
-              submitLabel={label}
-              danger={final}
-              confirmText={final ? `"${to.label}" olarak işaretlensin mi? Konuk listeden çıkar.` : undefined}
-            >
+            <ActionForm key={m.to} action={setSuggestionStatus} submitLabel={label}>
               <input type="hidden" name="id" value={s.id} />
               <input type="hidden" name="status" value={m.to} />
-              {requiresApproval(authz, m.action as Action, youtubeId) && (
-                <span className="text-xs text-amber-700">(onaya düşer)</span>
-              )}
+              {pending}
             </ActionForm>
           );
         })}

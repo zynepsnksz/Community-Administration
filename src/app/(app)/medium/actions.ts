@@ -13,14 +13,24 @@ const code = (message: string) => (/^[A-Z_]+$/.test(message) ? message : "unknow
 
 // Uses the article's own Medium image as cover, unless someone uploaded one.
 // Best effort: a page that can't be read just leaves the placeholder.
-async function autoCover(postId: string, url: string) {
+async function autoCover(postId: string, url: string): Promise<boolean> {
   const supabase = await createClient();
   const { data } = await supabase.from("medium_posts").select("cover_url").eq("id", postId).maybeSingle();
-  if (data?.cover_url?.includes("/storage/v1/object/public/covers/")) return;
+  if (data?.cover_url?.includes("/storage/v1/object/public/covers/")) return true;
   const image = await fetchMediumCover(url);
-  if (image && image !== data?.cover_url) {
-    await supabase.rpc("medium_post_set_cover", { p_id: postId, p_cover_url: image });
+  if (!image) return false;
+  if (image !== data?.cover_url) {
+    const { error } = await supabase.rpc("medium_post_set_cover", { p_id: postId, p_cover_url: image });
+    if (error) return false;
   }
+  return true;
+}
+
+// "Medium görselini getir": tries the article's own image again.
+export async function refetchMediumCover(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const found = await autoCover(str(formData, "id"), str(formData, "url"));
+  revalidatePath(PATHS);
+  return found ? { ok: true } : { error: "COVER_NOT_FOUND" };
 }
 
 export async function addPost(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -31,6 +41,7 @@ export async function addPost(_prev: ActionState, formData: FormData): Promise<A
   const { data: id, error } = await supabase.rpc("medium_post_add", {
     p_title: str(formData, "title"),
     p_author_name: str(formData, "author_name"),
+    p_url: str(formData, "url") || null,
   });
   if (error) return { error: code(error.message) };
   const coverError = file ? await saveMediumCover(supabase, id as string, file) : null;

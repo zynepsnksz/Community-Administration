@@ -27,6 +27,7 @@ export type Post = {
   editor_note: string;
   revision_note: string;
   url: string | null;
+  draft_url: string | null;
   updated_at: string;
 };
 
@@ -97,10 +98,10 @@ function PostCard({
         <p className="-mt-2 text-sm text-slate-600">
           {post.author_name}
           {editorName && <> · Editör: {editorName}</>}
-          {post.url && (
+          {(post.url ?? post.draft_url) && (
             <>
               {" · "}
-              <a href={post.url} target="_blank" rel="noopener noreferrer" className="underline">Taslağı aç</a>
+              <a href={post.url ?? post.draft_url ?? undefined} target="_blank" rel="noopener noreferrer" className="underline">Yazıyı aç</a>
             </>
           )}
         </p>

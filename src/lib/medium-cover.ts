@@ -60,7 +60,13 @@ export async function fetchMediumCover(url: string): Promise<string | null> {
       const res = await fetch(current, {
         redirect: "manual",
         signal: AbortSignal.timeout(TIMEOUT_MS),
-        headers: { accept: "text/html", "user-agent": "Mozilla/5.0 (compatible; HSDHititSite/1.0)" },
+        // Medium turns away clients that look like scripts, so ask like a browser.
+        headers: {
+          accept: "text/html,application/xhtml+xml",
+          "accept-language": "tr-TR,tr;q=0.9,en;q=0.8",
+          "user-agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+        },
       });
       if (res.status >= 300 && res.status < 400) {
         const next = res.headers.get("location");

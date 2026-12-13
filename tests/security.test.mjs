@@ -286,16 +286,17 @@ test("app code: every signed-in page loads the user; server actions go through t
 });
 
 test("app code: links to user-entered URLs are only http(s) (checked in the database)", async () => {
-  // Every column a page renders as href must have the http(s) check.
+  // Every *url column (pages render them as href / img src) must have an
+  // https check, so a new column cannot slip in without one.
   const checks = await rows(
     `select conrelid::regclass::text as tbl, pg_get_constraintdef(oid) as def
      from pg_constraint where contype = 'c'`);
-  for (const [tbl, col] of [["archive_links", "url"], ["medium_posts", "url"],
-    ["yt_suggestions", "linkedin_url"], ["profiles", "linkedin_url"],
-    ["committee_tasks", "github_url"], ["tech_mentor_suggestions", "linkedin_url"],
-    ["tech_project_ideas", "similar_url"], ["calendar_events", "form_url"],
-    ["social_templates", "url"]]) {
-    assert.ok(checks.some((c) => c.tbl.endsWith(tbl) && c.def.includes(col) && c.def.includes("https?")),
+  const cols = await rows(
+    `select table_name as tbl, column_name as col from information_schema.columns
+     where table_schema = 'public' and column_name ~ 'url$'`);
+  assert.ok(cols.length > 0);
+  for (const { tbl, col } of cols) {
+    assert.ok(checks.some((c) => c.tbl.replace(/^public\./, "") === tbl && c.def.includes(col) && c.def.includes("https")),
       `${tbl}.${col}: http(s) kontrolü yok (javascript: linkleri)`);
   }
 });
