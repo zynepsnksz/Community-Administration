@@ -2,11 +2,13 @@ import { getAuthzUser } from "@/lib/authz";
 import { createClient } from "@/lib/supabase/server";
 import { loadCommitteeTasks } from "../_committee/load";
 import { TaskBoard } from "../_committee/task-board";
-import { MentorSuggestions, type MentorSuggestion } from "./mentors";
-import { ProjectIdeas, type ProjectIdea } from "./ideas";
+import type { ProjectIdea } from "./ideas";
+import type { MentorSuggestion } from "./mentors";
+import { Suggestions } from "./suggestions";
 
 // Teknik: tasks with progress notes and a GitHub link, then trainer / mentor
-// suggestions, then project ideas, one under the other. Everyone can read and suggest.
+// suggestions and project ideas together in one list at the bottom.
+// Everyone can read and suggest.
 export default async function TechnicalPage() {
   const authz = await getAuthzUser();
   const supabase = await createClient();
@@ -40,13 +42,9 @@ export default async function TechnicalPage() {
       ) : (
         <p className="text-sm text-slate-500">Teknik komitesi bulunamadı.</p>
       )}
-      <MentorSuggestions
-        items={(mentorRows ?? []) as unknown as MentorSuggestion[]}
-        authz={authz}
-        committeeId={committee?.id ?? null}
-      />
-      <ProjectIdeas
-        items={(ideaRows ?? []) as unknown as ProjectIdea[]}
+      <Suggestions
+        mentors={(mentorRows ?? []) as unknown as MentorSuggestion[]}
+        ideas={(ideaRows ?? []) as unknown as ProjectIdea[]}
         authz={authz}
         committeeId={committee?.id ?? null}
       />

@@ -48,6 +48,7 @@ export const ADMIN_MESSAGES: Record<string, string> = {
   INVALID_DATE: "Tarih seç.",
   EVENT_NOT_FOUND: "Etkinlik bulunamadı ya da zaten karara bağlandı; sayfayı yenile.",
   INVALID_BODY: "Not boş olamaz.",
+  COVER_NOT_FOUND: "Yazının Medium görseli alınamadı. Link medium.com yazısı mı? Olmazsa fotoğrafı yükleyebilirsin.",
   INVALID_AUDIENCE: "Bu notu bu kişilere yazamazsın.",
   INVALID_FIELD: "Geçersiz alan.",
   INVITE_NOT_FOUND: "Davet bulunamadı; sayfayı yenile.",

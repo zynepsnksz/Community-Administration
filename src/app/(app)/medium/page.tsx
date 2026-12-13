@@ -1,4 +1,5 @@
 import { ActionForm, inputClass } from "@/components/action-form";
+import { CoverImage } from "@/components/cover-image";
 import { Modal } from "@/components/modal";
 import { ShowMore } from "@/components/show-more";
 import { getAuthzUser } from "@/lib/authz";
@@ -7,7 +8,7 @@ import { canPublishMedium, canUseMediumEditor, inMediumCommittee, isMediumLead }
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/format";
 import { CoverField } from "./cover-field";
-import { addPost, editPost, removeMediumCover, setMediumCover, updatePost } from "./actions";
+import { addPost, editPost, refetchMediumCover, removeMediumCover, setMediumCover, updatePost } from "./actions";
 import { leaderboard } from "@/lib/leaderboard";
 import { EditorBoard, type Editor, type Post } from "./editor-board";
 import { Leaderboard } from "./leaderboard";
@@ -43,7 +44,7 @@ export default async function MediumPage() {
     const [{ data: postRows }, { data: memberRows }] = await Promise.all([
       supabase
         .from("medium_posts")
-        .select("id, title, author_name, status, editor_id, editor_note, revision_note, url, updated_at")
+        .select("id, title, author_name, status, editor_id, editor_note, revision_note, url, draft_url, updated_at")
         .order("updated_at", { ascending: false }),
       supabase
         .from("committee_members")
@@ -74,6 +75,10 @@ export default async function MediumPage() {
               <label className="grid gap-1 text-sm">
                 <span className="text-slate-600">Yazar (ad soyad)</span>
                 <input name="author_name" required className={inputClass} />
+              </label>
+              <label className="grid gap-1 text-sm">
+                <span className="text-slate-600">Yazı linki (Medium taslağı, Google Docs vb.)</span>
+                <input name="url" type="url" required placeholder="https://…" className={inputClass} />
               </label>
               {lead && <CoverField />}
             </ActionForm>
@@ -124,15 +129,7 @@ export default async function MediumPage() {
                     rel="noopener noreferrer"
                     className="flex flex-col gap-3 hover:bg-slate-50 sm:flex-row sm:items-center"
                   >
-                    <div className="flex aspect-video w-full shrink-0 items-center justify-center bg-slate-50 sm:w-56">
-                      {p.cover_url ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- Medium/Storage images, no optimizer needed
-                        <img src={p.cover_url} alt="" loading="lazy" className="h-full w-full object-cover" />
-                      ) : (
-                        // eslint-disable-next-line @next/next/no-img-element -- local placeholder
-                        <img src="/hsd-logo.png" alt="" loading="lazy" className="w-1/2 opacity-80" />
-                      )}
-                    </div>
+                    <CoverImage src={p.cover_url} />
                     <div className="min-w-0 px-4 pb-3 sm:py-3 sm:pl-0">
                       <p className="font-medium text-slate-900">{p.title}</p>
                       <p className="mt-1 text-sm text-slate-500">
@@ -180,6 +177,12 @@ export default async function MediumPage() {
                               <p className="text-xs text-slate-500">
                                 JPG, PNG ya da WEBP, en fazla 2 MB. Yüklemezsen yazının Medium görseli denenir, bulunamazsa HSD logosu görünür.
                               </p>
+                              {!p.cover_url?.includes("/storage/v1/object/public/covers/") && (
+                                <ActionForm action={refetchMediumCover} submitLabel="Medium görselini getir">
+                                  <input type="hidden" name="id" value={p.id} />
+                                  <input type="hidden" name="url" value={p.url} />
+                                </ActionForm>
+                              )}
                               {p.cover_url?.includes("/storage/v1/object/public/covers/") && (
                                 <ActionForm action={removeMediumCover} submitLabel="Kapağı kaldır" danger>
                                   <input type="hidden" name="id" value={p.id} />

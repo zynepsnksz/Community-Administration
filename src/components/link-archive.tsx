@@ -6,6 +6,7 @@ import { addLink, deleteLink, removeLinkCover, setLinkCover, updateLink } from "
 import { formatDate } from "@/lib/format";
 import { can, canAddReport, requiresApproval, type AuthzUser } from "@/lib/permissions";
 import { coverImage } from "@/lib/youtube-url";
+import { CoverImage } from "@/components/cover-image";
 
 export type LinkKind = "youtube" | "medium" | "report";
 
@@ -146,12 +147,7 @@ function BroadcastCard({ item, authz }: { item: ArchiveLink; authz: AuthzUser })
         rel="noopener noreferrer"
         className="flex flex-col gap-3 hover:bg-slate-50 sm:flex-row sm:items-center"
       >
-        <div className="aspect-video w-full shrink-0 bg-slate-100 sm:w-56">
-          {cover && (
-            // eslint-disable-next-line @next/next/no-img-element -- external thumbnails, no optimizer needed
-            <img src={cover} alt="" loading="lazy" className="h-full w-full object-cover" />
-          )}
-        </div>
+        <CoverImage src={cover} />
         <div className="min-w-0 px-4 pb-3 sm:py-3 sm:pl-0">
           <p className="font-medium text-slate-900">{item.title}</p>
           {item.published_at && <p className="mt-1 text-sm text-slate-500">{formatDate(item.published_at)}</p>}

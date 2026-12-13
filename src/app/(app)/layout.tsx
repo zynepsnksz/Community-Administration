@@ -24,8 +24,20 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     pendingCount = count ?? 0;
   }
 
+  // Unread personal notifications, shown on "Bildirimler".
+  let unreadCount = 0;
+  if (!isAuthSkipped) {
+    const supabase = await createClient();
+    const { count } = await supabase
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .is("read_at", null);
+    unreadCount = count ?? 0;
+  }
+
   const nav: NavItem[] = [
     { href: "/", label: "Dashboard", icon: "🏠", show: true },
+    { href: "/notifications", label: "Bildirimler", icon: "🔔", show: true, badge: unreadCount },
     { href: "/youtube", label: "YouTube", icon: "▶", show: true },
     { href: "/medium", label: "Medium", icon: "✎", show: true },
     { href: "/social", label: "Sosyal Medya", icon: "📱", show: true },
