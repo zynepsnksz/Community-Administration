@@ -250,8 +250,8 @@ test("member invite: name and committee role are applied at sign-up", async () =
   assert.match(await invite(u.ambassador, "bozuk", "A", null, null), /INVALID_EMAIL/);
   assert.match(await invite(u.ambassador, "a@x.com", "A", youtube, "kral"), /INVALID_ROLE/);
   assert.match(await invite(u.ambassador, "a@x.com", "A", youtube, "head"), /COMMITTEE_HAS_HEAD/);
-  // Assistants invite directly, but committee roles need approval.
-  assert.match(await invite(u.assistant, "a@x.com", "A", youtube, "core"), /NEEDS_APPROVAL/);
+  // Assistants invite directly, committee roles too (0018).
+  assert.equal(await invite(u.assistant, "a@x.com", "A", youtube, "core"), null);
   assert.equal(await invite(u.assistant, "plain@x.com", "Düz Üye", null, "core"), null);
   const plain = await one(`select committee_id, committee_role from public.allowed_emails where email = 'plain@x.com'`);
   assert.equal(plain.committee_id, null);

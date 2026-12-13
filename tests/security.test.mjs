@@ -291,7 +291,10 @@ test("app code: links to user-entered URLs are only http(s) (checked in the data
     `select conrelid::regclass::text as tbl, pg_get_constraintdef(oid) as def
      from pg_constraint where contype = 'c'`);
   for (const [tbl, col] of [["archive_links", "url"], ["medium_posts", "url"],
-    ["yt_suggestions", "linkedin_url"], ["profiles", "linkedin_url"]]) {
+    ["yt_suggestions", "linkedin_url"], ["profiles", "linkedin_url"],
+    ["committee_tasks", "github_url"], ["tech_mentor_suggestions", "linkedin_url"],
+    ["tech_project_ideas", "similar_url"], ["calendar_events", "form_url"],
+    ["social_templates", "url"]]) {
     assert.ok(checks.some((c) => c.tbl.endsWith(tbl) && c.def.includes(col) && c.def.includes("https?")),
       `${tbl}.${col}: http(s) kontrolü yok (javascript: linkleri)`);
   }

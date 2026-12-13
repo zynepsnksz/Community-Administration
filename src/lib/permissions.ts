@@ -145,3 +145,15 @@ export function noteAudiences(
     ? [{ value: "leaders", label: "Elçi yardımcısı ve komite başkanları" }, ...heads, { value: "ambassador", label: "Sadece elçi" }]
     : [{ value: "everyone", label: "Herkes" }, ...heads, { value: "ambassador", label: "Sadece elçi" }];
 }
+
+// Committee tasks (migration 0019; the SQL functions enforce the same).
+
+// Assigns, edits and deletes the committee's tasks: its head and the ambassador.
+export function isCommitteeLead(user: AuthzUser, committeeId: string | null | undefined) {
+  return user.globalRole === "ambassador" || (!!committeeId && user.committeeRoles[committeeId] === "head");
+}
+
+// Comments on tasks; on Teknik also notes similar projects: anyone in the committee and the ambassador.
+export function isCommitteeInsider(user: AuthzUser, committeeId: string | null | undefined) {
+  return user.globalRole === "ambassador" || (!!committeeId && !!user.committeeRoles[committeeId]);
+}

@@ -85,14 +85,13 @@ test("pending accounts are hidden from members, visible to the ambassador", asyn
   assert.equal(await seen(u.ambassador), 1);
 });
 
-test("only the ambassador approves; approval gives access and the committee role", async () => {
+test("the ambassador and assistant approve; approval gives access and the committee role", async () => {
   const id = await signUp("onay@x.com");
   const youtube = await t.committeeId("youtube");
   const approve = (actor) =>
     t.rpcError(actor, `select public.admin_approve_user($1, $2, 'core')`, [id, youtube]);
 
   assert.match(await approve(u.member), /NOT_ALLOWED/);
-  assert.match(await approve(u.assistant), /NOT_ALLOWED/);
   assert.match(await approve(id), /NOT_ALLOWED/); // pending user cannot approve themself
   assert.equal(await approve(u.ambassador), null);
 

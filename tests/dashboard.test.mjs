@@ -89,11 +89,12 @@ test("notes: who reads which note", async () => {
   const all = await seen(u.ambassador);
   assert.equal(all.length, 10);
 
+  // Report notes are read by everyone (0018).
   assert.deepEqual(await seen(u.member), [
-    "elci>everyone:announcement", "uye>everyone", "ytcore>everyone",
+    "elci>committee:report", "elci>everyone:announcement", "uye>everyone", "ytcore>everyone",
   ]);
   assert.deepEqual(await seen(u.ytHead), [
-    "elci>everyone:announcement", "elci>leaders:feedback", "uye>everyone",
+    "elci>committee:report", "elci>everyone:announcement", "elci>leaders:feedback", "uye>everyone",
     "yardimci>leaders", "ytbaskan>ambassador", "ytbaskan>leaders",
     "ytcore>committee_head", "ytcore>everyone",
   ]);

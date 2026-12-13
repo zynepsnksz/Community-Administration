@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ActionForm, inputClass } from "@/components/action-form";
 import { Badge } from "@/components/badge";
 import { formatDate } from "@/lib/format";
+import { setEventForm } from "../_committee/actions";
 import { addEvent, deleteEvent, reviewEvent, suggestEvent } from "./actions";
 
 export type CalendarEvent = {
@@ -10,6 +11,7 @@ export type CalendarEvent = {
   description: string;
   event_date: string;
   status: "suggested" | "approved" | "rejected";
+  form_url: string | null;
   suggested_by: string | null;
   suggester: { full_name: string } | null;
 };
@@ -46,6 +48,7 @@ export function Calendar({
   userId,
   isAmbassador,
   canSuggest,
+  canSetForm = false,
 }: {
   year: number;
   month: number;
@@ -55,6 +58,7 @@ export function Calendar({
   userId: string;
   isAmbassador: boolean;
   canSuggest: boolean;
+  canSetForm?: boolean;
 }) {
   const ym = `${year}-${pad(month)}`;
   const prev = month === 1 ? `${year - 1}-12` : `${year}-${pad(month - 1)}`;
@@ -101,7 +105,7 @@ export function Calendar({
                 key={i}
                 href={`/?ay=${ym}&gun=${date}`}
                 scroll={false}
-                className={`min-h-14 border-b border-r sm:min-h-20 border-slate-100 p-1.5 text-left hover:bg-slate-50 ${
+                className={`min-h-14 min-w-0 overflow-hidden border-b border-r sm:min-h-20 border-slate-100 p-1 text-left hover:bg-slate-50 sm:p-1.5 ${
                   date === selected ? "bg-blue-50 ring-2 ring-inset ring-blue-400" : ""
                 }`}
               >
@@ -112,7 +116,18 @@ export function Calendar({
                 >
                   {day}
                 </span>
-                <span className="mt-0.5 block space-y-0.5">
+                {/* Phones: a dot per event (titles do not fit); tap the day for details. */}
+                {list.length > 0 && (
+                  <span className="mt-0.5 flex flex-wrap gap-0.5 sm:hidden" aria-label={`${list.length} etkinlik`}>
+                    {list.slice(0, 4).map((e) => (
+                      <span
+                        key={e.id}
+                        className={`h-1.5 w-1.5 rounded-full ${e.status === "approved" ? "bg-blue-500" : "bg-amber-500"}`}
+                      />
+                    ))}
+                  </span>
+                )}
+                <span className="mt-0.5 hidden space-y-0.5 sm:block">
                   {list.slice(0, 3).map((e) => (
                     <span
                       key={e.id}
@@ -141,7 +156,7 @@ export function Calendar({
           {dayEvents.length > 0 && (
             <ul className="space-y-2">
               {dayEvents.map((e) => (
-                <EventRow key={e.id} event={e} userId={userId} isAmbassador={isAmbassador} />
+                <EventRow key={e.id} event={e} userId={userId} isAmbassador={isAmbassador} canSetForm={canSetForm} />
               ))}
             </ul>
           )}
@@ -175,18 +190,20 @@ function EventRow({
   userId,
   isAmbassador,
   showDate = false,
+  canSetForm = false,
 }: {
   event: CalendarEvent;
   userId: string;
   isAmbassador: boolean;
   showDate?: boolean;
+  canSetForm?: boolean;
 }) {
   const canDelete = isAmbassador || (e.suggested_by === userId && e.status === "suggested");
   return (
     <li className="rounded-lg border border-slate-200 p-3 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="font-medium">{e.title}</p>
+        <div className="min-w-0">
+          <p className="break-words font-medium">{e.title}</p>
           <p className="text-xs text-slate-500">
             {showDate && <>{formatDate(e.event_date)} · </>}
             Öneren: {e.suggester?.full_name || "?"}
@@ -195,7 +212,33 @@ function EventRow({
         {e.status === "suggested" && <Badge tone="amber">Onay bekliyor</Badge>}
         {e.status === "rejected" && <Badge tone="red">Reddedildi</Badge>}
       </div>
-      {e.description && <p className="mt-1 whitespace-pre-line text-slate-700">{e.description}</p>}
+      {e.description && <p className="mt-1 whitespace-pre-line break-words text-slate-700">{e.description}</p>}
+      {e.form_url && (
+        <a
+          href={e.form_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2 inline-block rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50"
+        >
+          📝 Formu aç
+        </a>
+      )}
+      {canSetForm && e.status === "approved" && (
+        <details className="mt-2">
+          <summary className="cursor-pointer text-xs text-slate-500">{e.form_url ? "Form linkini değiştir" : "Form linki ekle"}</summary>
+          <ActionForm action={setEventForm} submitLabel="Kaydet" className="mt-2 grid gap-2">
+            <input type="hidden" name="id" value={e.id} />
+            <input
+              name="form_url"
+              type="url"
+              defaultValue={e.form_url ?? ""}
+              placeholder="https://forms.gle/…"
+              aria-label="Form linki"
+              className={inputClass}
+            />
+          </ActionForm>
+        </details>
+      )}
       {(isAmbassador || canDelete) && (
         <div className="mt-2 flex flex-wrap gap-2">
           {isAmbassador && e.status === "suggested" && (

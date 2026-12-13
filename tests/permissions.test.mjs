@@ -81,11 +81,12 @@ test("ambassador acts directly, even on unknown actions", async () => {
   assert.equal(await sqlMode(u.ambassador, "unknown.action"), "direct");
 });
 
-test("assistant: non-critical direct, critical needs approval, ambassador-only denied", async () => {
+test("assistant: member management direct (0018), ambassador transfer denied", async () => {
   assert.equal(await sqlMode(u.assistant, "invite.add"), "direct");
-  assert.equal(await sqlMode(u.assistant, "invite.remove"), "approval");
-  assert.equal(await sqlMode(u.assistant, "user.set_global_role"), "approval");
-  assert.equal(await sqlMode(u.assistant, "user.set_temp_password"), null);
+  assert.equal(await sqlMode(u.assistant, "invite.remove"), "direct");
+  assert.equal(await sqlMode(u.assistant, "user.set_global_role"), "direct");
+  assert.equal(await sqlMode(u.assistant, "user.set_temp_password"), "direct");
+  assert.equal(await sqlMode(u.assistant, "user.approve"), "direct");
   assert.equal(await sqlMode(u.assistant, "ambassador.transfer"), null);
 });
 
@@ -120,23 +121,25 @@ test("only invite managers can read the invite list", async () => {
   assert.ok(forAssistant.rows.length > 0);
 });
 
-test("invites: add, validate, approval for removal, protect the ambassador", async () => {
+test("invites: add, validate, remove, protect the ambassador", async () => {
   assert.match(await t.rpcError(u.member, `select public.admin_invite('a@x.com')`), /NOT_ALLOWED/);
   assert.equal(await t.rpcError(u.assistant, `select public.admin_invite(' Yeni@X.com ')`), null);
   const { rows } = await t.db.query(`select invited_by from public.allowed_emails where email = 'yeni@x.com'`);
   assert.equal(rows[0].invited_by, u.assistant);
   assert.match(await t.rpcError(u.assistant, `select public.admin_invite('bozuk')`), /INVALID_EMAIL/);
 
-  assert.match(await t.rpcError(u.assistant, `select public.admin_uninvite('yeni@x.com')`), /NEEDS_APPROVAL/);
   assert.match(await t.rpcError(u.ambassador, `select public.admin_uninvite('elci@x.com')`),
     /CANNOT_CHANGE_SELF_OR_AMBASSADOR/);
-  assert.equal(await t.rpcError(u.ambassador, `select public.admin_uninvite('yeni@x.com')`), null);
+  assert.match(await t.rpcError(u.assistant, `select public.admin_uninvite('elci@x.com')`),
+    /CANNOT_CHANGE_SELF_OR_AMBASSADOR/);
+  assert.equal(await t.rpcError(u.assistant, `select public.admin_uninvite('yeni@x.com')`), null);
 });
 
-test("global roles: assistant needs approval, ambassador role only by transfer", async () => {
+test("global roles: assistant sets them directly, ambassador role only by transfer", async () => {
   const set = (actor, target, role) =>
     t.rpcError(actor, `select public.admin_set_global_role($1, $2)`, [target, role]);
-  assert.match(await set(u.assistant, u.member, "ambassador_assistant"), /NEEDS_APPROVAL/);
+  assert.equal(await set(u.assistant, u.member, "ambassador_assistant"), null);
+  assert.equal(await set(u.assistant, u.member, "member"), null);
   assert.match(await set(u.ambassador, u.member, "ambassador"), /INVALID_ROLE/);
   assert.match(await set(u.ambassador, u.ambassador, "member"), /CANNOT_CHANGE_SELF_OR_AMBASSADOR/);
   assert.equal(await set(u.ambassador, u.member, "ambassador_assistant"), null);
@@ -147,7 +150,7 @@ test("committee roles: assign, one head per committee, remove", async () => {
   const set = (actor, target, committee, role) =>
     t.rpcError(actor, `select public.admin_set_committee_role($1, $2, $3)`, [target, committee, role]);
   assert.match(await set(u.head, u.member, youtube, "core"), /NOT_ALLOWED/);
-  assert.match(await set(u.assistant, u.member, youtube, "core"), /NEEDS_APPROVAL/);
+  assert.equal(await set(u.assistant, u.member, youtube, "core"), null);
   assert.match(await set(u.ambassador, u.member, youtube, "head"), /COMMITTEE_HAS_HEAD/);
   assert.match(await set(u.ambassador, u.member, youtube, "kral"), /INVALID_ROLE/);
   assert.equal(await set(u.ambassador, u.member, youtube, "core"), null);
@@ -167,21 +170,15 @@ test("roles and committees: only the ambassador and assistant; nobody else, not 
     assert.match(await setC(who, who, medium, "head"), /NOT_ALLOWED/);
     assert.match(await setG(who, who, "ambassador_assistant"), /NOT_ALLOWED/);
   }
-  // With the assistant's rules set to direct (the ambassador can do that):
-  await t.db.query(`update public.permission_rules set needs_approval = false
-    where role = 'ambassador_assistant' and action in ('user.set_committee_role', 'user.set_global_role')`);
-  try {
-    assert.equal(await setC(u.assistant, u.member, medium, "head"), null);
-    assert.equal(await setC(u.assistant, u.member, medium, null), null);
-    assert.match(await setC(u.assistant, u.assistant, medium, "head"), /CANNOT_CHANGE_SELF_OR_AMBASSADOR/);
-    assert.match(await setG(u.assistant, u.assistant, "member"), /CANNOT_CHANGE_SELF_OR_AMBASSADOR/);
-    assert.match(await setG(u.assistant, u.member, "ambassador"), /INVALID_ROLE/);
-    assert.match(await setG(u.assistant, u.assistant, "ambassador"), /INVALID_ROLE|CANNOT_CHANGE/);
-    assert.match(await setG(u.assistant, u.ambassador, "member"), /CANNOT_CHANGE_SELF_OR_AMBASSADOR/);
-  } finally {
-    await t.db.query(`update public.permission_rules set needs_approval = true
-      where role = 'ambassador_assistant' and action in ('user.set_committee_role', 'user.set_global_role')`);
-  }
+  // The assistant (direct since 0018), never on themselves or the ambassador:
+  assert.equal(await setC(u.assistant, u.member, medium, "head"), null);
+  assert.equal(await setC(u.assistant, u.member, medium, null), null);
+  assert.match(await setC(u.assistant, u.assistant, medium, "head"), /CANNOT_CHANGE_SELF_OR_AMBASSADOR/);
+  assert.match(await setC(u.assistant, u.ambassador, medium, "core"), /CANNOT_CHANGE_SELF_OR_AMBASSADOR/);
+  assert.match(await setG(u.assistant, u.assistant, "member"), /CANNOT_CHANGE_SELF_OR_AMBASSADOR/);
+  assert.match(await setG(u.assistant, u.member, "ambassador"), /INVALID_ROLE/);
+  assert.match(await setG(u.assistant, u.assistant, "ambassador"), /INVALID_ROLE|CANNOT_CHANGE/);
+  assert.match(await setG(u.assistant, u.ambassador, "member"), /CANNOT_CHANGE_SELF_OR_AMBASSADOR/);
   // The ambassador may put themselves into a committee; their global role stays.
   assert.equal(await setC(u.ambassador, u.ambassador, medium, "core"), null);
   assert.equal(await setC(u.ambassador, u.ambassador, medium, null), null);
@@ -194,9 +191,9 @@ test("deactivation ends access and sessions; self and ambassador are protected",
     t.rpcError(actor, `select public.admin_set_active($1, $2)`, [target, active]);
   await t.db.query(`insert into auth.sessions (user_id) values ($1)`, [u.member]);
 
-  assert.match(await setActive(u.assistant, u.member, false), /NEEDS_APPROVAL/);
+  assert.match(await setActive(u.assistant, u.ambassador, false), /CANNOT_CHANGE_SELF_OR_AMBASSADOR/);
   assert.match(await setActive(u.ambassador, u.ambassador, false), /CANNOT_CHANGE_SELF_OR_AMBASSADOR/);
-  assert.equal(await setActive(u.ambassador, u.member, false), null);
+  assert.equal(await setActive(u.assistant, u.member, false), null);
 
   const status = await t.as(u.member, () => t.db.query(`select public.access_status() s`));
   assert.equal(status.rows[0].s, "no_access");
@@ -206,10 +203,13 @@ test("deactivation ends access and sessions; self and ambassador are protected",
   assert.equal(await setActive(u.assistant, u.member, true), null); // reactivation is direct
 });
 
-test("temporary password is ambassador-only", async () => {
+test("temporary password: ambassador and assistant, never on the ambassador", async () => {
   const sql = `select public.set_temporary_password($1, 'Gecici-12345')`;
-  assert.match(await t.rpcError(u.assistant, sql, [u.member]), /NOT_ALLOWED/);
+  assert.match(await t.rpcError(u.head, sql, [u.member]), /NOT_ALLOWED/);
+  assert.match(await t.rpcError(u.assistant, sql, [u.ambassador]), /CANNOT_CHANGE_SELF_OR_AMBASSADOR/);
+  assert.equal(await t.rpcError(u.assistant, sql, [u.member]), null);
   assert.equal(await t.rpcError(u.ambassador, sql, [u.member]), null);
+  await t.db.query(`update public.profiles set must_change_password = false where id = $1`, [u.member]);
 });
 
 test("committees: create, rename, archive; archived roles stop counting", async () => {
@@ -225,9 +225,7 @@ test("committees: create, rename, archive; archived roles stop counting", async 
   assert.equal(await t.rpcError(u.assistant,
     `select public.committee_update($1, 'Etkinlik Komitesi', 3)`, [created.id]), null);
 
-  assert.match(await t.rpcError(u.assistant, `select public.committee_set_archived($1, true)`, [youtube]),
-    /NEEDS_APPROVAL/);
-  assert.equal(await t.rpcError(u.ambassador, `select public.committee_set_archived($1, true)`, [youtube]), null);
+  assert.equal(await t.rpcError(u.assistant, `select public.committee_set_archived($1, true)`, [youtube]), null);
   assert.equal(await sqlMode(u.head, "test.committee_action", youtube), null);
   assert.match(await t.rpcError(u.ambassador,
     `select public.admin_set_committee_role($1, $2, 'core')`, [u.member, youtube]), /COMMITTEE_NOT_FOUND/);
