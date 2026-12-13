@@ -39,3 +39,35 @@ export function leaderboard(authorNames: string[]): Place[] {
   }
   return places;
 }
+
+// "Top 3" on the Sosyal Medya page: points per finished task.
+// Every finished task: 10 points (most content). Finished within
+// FAST_HOURS of being assigned: 10 more (fastest).
+export const POINTS_PER_TASK = 10;
+export const FAST_BONUS = 10;
+export const FAST_HOURS = 48;
+
+export type FinishedTask = { name: string; assigned_at: string | null; completed_at: string | null };
+
+export function taskPoints(t: FinishedTask) {
+  if (!t.completed_at) return 0;
+  const hours =
+    t.assigned_at === null ? Infinity : (Date.parse(t.completed_at) - Date.parse(t.assigned_at)) / 3_600_000;
+  return POINTS_PER_TASK + (hours <= FAST_HOURS ? FAST_BONUS : 0);
+}
+
+// Places by total points, ties share a place (as leaderboard()).
+export function pointsBoard(tasks: FinishedTask[]): Place[] {
+  const totals = new Map<string, number>();
+  for (const t of tasks) {
+    const points = taskPoints(t);
+    if (points > 0 && t.name) totals.set(t.name, (totals.get(t.name) ?? 0) + points);
+  }
+  const places: Place[] = [];
+  for (const [name, count] of [...totals].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "tr"))) {
+    const last = places.at(-1);
+    if (last && last.count === count) last.names.push(name);
+    else places.push({ place: places.length + 1, count, names: [name] });
+  }
+  return places;
+}

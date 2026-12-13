@@ -58,6 +58,8 @@ export const ADMIN_MESSAGES: Record<string, string> = {
   COVER_SAVED_LATER:
     "Yayın kaydedildi ama kapak fotoğrafı yüklenemedi. Yapılan yayınlarda kartın \"düzenle\" kısmından tekrar ekle.",
   NOT_PENDING: "Bu kişi onay beklemiyor; sayfayı yenile.",
+  INVALID_ASSIGNEE: "Görev bu komitenin üyelerinden birine atanmalı.",
+  PASSWORD_TOO_SHORT: "Şifre en az 8 karakter olmalı.",
   saved: "Kaydedildi.",
   unknown: "Bir şeyler ters gitti. Tekrar dene.",
 };

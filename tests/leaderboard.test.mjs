@@ -25,3 +25,21 @@ test("fewer than three authors, empty names, nothing published", () => {
   assert.deepEqual(leaderboard(["Ali", "  "]), [{ place: 1, count: 1, names: ["Ali"] }]);
   assert.deepEqual(leaderboard([]), []);
 });
+
+test("social points: 10 per finished task, +10 if finished within 48 hours", async () => {
+  const { pointsBoard, taskPoints } = await import("../src/lib/leaderboard.ts");
+  const t0 = "2026-12-01T10:00:00Z";
+  assert.equal(taskPoints({ name: "A", assigned_at: t0, completed_at: "2026-12-02T10:00:00Z" }), 20);
+  assert.equal(taskPoints({ name: "A", assigned_at: t0, completed_at: "2026-12-05T10:00:00Z" }), 10);
+  assert.equal(taskPoints({ name: "A", assigned_at: t0, completed_at: null }), 0);
+  const board = pointsBoard([
+    { name: "Ayşe", assigned_at: t0, completed_at: "2026-12-01T12:00:00Z" },
+    { name: "Ayşe", assigned_at: t0, completed_at: "2026-12-09T12:00:00Z" },
+    { name: "Ali", assigned_at: t0, completed_at: "2026-12-01T12:00:00Z" },
+    { name: "Can", assigned_at: t0, completed_at: "2026-12-01T12:00:00Z" },
+  ]);
+  assert.deepEqual(board, [
+    { place: 1, count: 30, names: ["Ayşe"] },
+    { place: 2, count: 20, names: ["Ali", "Can"] },
+  ]);
+});

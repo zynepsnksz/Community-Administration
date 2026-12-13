@@ -6,8 +6,8 @@ const PODIUM = [
   { place: 3, medal: "🥉", height: "h-12 sm:h-14", tone: "bg-orange-200" },
 ];
 
-// "En çok yazanlar": a podium for the top three places, everyone else below.
-export function Leaderboard({ places }: { places: Place[] }) {
+// "En çok yazanlar" (and the Sosyal Medya Top 3): a podium for the top three places, everyone else below.
+export function Leaderboard({ places, unit = "yazı" }: { places: Place[]; unit?: string }) {
   const byPlace = new Map(places.map((p) => [p.place, p]));
   const rest = places.filter((p) => p.place > 3);
 
@@ -21,7 +21,7 @@ export function Leaderboard({ places }: { places: Place[] }) {
             <div key={place} className="flex min-w-0 flex-col items-center gap-1 text-center">
               <span className="text-2xl" aria-hidden="true">{medal}</span>
               <p className="w-full text-sm font-medium leading-tight sm:text-base">{p.names.join(", ")}</p>
-              <p className="text-xs text-slate-500">{p.count} yazı</p>
+              <p className="text-xs text-slate-500">{p.count} {unit}</p>
               <div className={`flex w-full items-start justify-center rounded-t-lg pt-1 text-lg font-semibold text-slate-700 ${height} ${tone}`}>
                 {place}
               </div>
@@ -36,7 +36,7 @@ export function Leaderboard({ places }: { places: Place[] }) {
             <li key={p.place} className="flex items-baseline gap-3 px-4 py-2">
               <span className="w-6 shrink-0 text-right font-medium text-slate-500">{p.place}.</span>
               <span className="min-w-0 flex-1">{p.names.join(", ")}</span>
-              <span className="shrink-0 text-slate-500">{p.count} yazı</span>
+              <span className="shrink-0 text-slate-500">{p.count} {unit}</span>
             </li>
           ))}
         </ol>

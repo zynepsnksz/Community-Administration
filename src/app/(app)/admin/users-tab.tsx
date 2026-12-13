@@ -39,8 +39,10 @@ function UserCard({ profile: p, data, isSelf }: { profile: AdminProfile; data: A
   const protectedUser = isSelf || isAmbassador;
   const memberships = members.filter((m) => m.user_id === p.id);
   const committeeName = (id: string) => committees.find((c) => c.id === id)?.name ?? "?";
-  // Only the ambassador changes their own committee role (0017).
-  const selfBlocked = isSelf && authz.globalRole !== "ambassador";
+  // Only the ambassador changes their own committee role (0017), and only
+  // the ambassador touches the ambassador's account (0018).
+  const viewerIsAmbassador = authz.globalRole === "ambassador";
+  const selfBlocked = !viewerIsAmbassador && (isSelf || isAmbassador);
   const editableCommittees = selfBlocked
     ? []
     : committees.filter((c) => c.is_active && can(authz, "user.set_committee_role", c.id));
@@ -48,7 +50,7 @@ function UserCard({ profile: p, data, isSelf }: { profile: AdminProfile; data: A
   const canGlobal = !protectedUser && can(authz, "user.set_global_role");
   const activeAction = p.is_active ? "user.deactivate" : "user.reactivate";
   const canActive = !protectedUser && can(authz, activeAction);
-  const canTemp = !isSelf && can(authz, "user.set_temp_password");
+  const canTemp = !protectedUser && can(authz, "user.set_temp_password");
   const canTransfer = !isSelf && p.is_active && can(authz, "ambassador.transfer");
   const hasActions = canGlobal || editableCommittees.length > 0 || canActive || canTemp || canTransfer;
 
