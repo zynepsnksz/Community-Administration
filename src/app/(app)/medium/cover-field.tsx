@@ -1,4 +1,4 @@
-// Optional cover photo in the add and publish forms (Medium leads only).
+// Optional cover photo in the add form (everyone, 0023) and the publish form.
 export function CoverField() {
   return (
     <label className="grid gap-1 text-sm">

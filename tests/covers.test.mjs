@@ -132,3 +132,26 @@ test("only Medium pages are fetched and only Medium images kept", () => {
   assert.equal(extractOgImage(`<meta property="og:image" content="https://evil.example/x.png">`), null);
   assert.equal(extractOgImage("<p>no meta</p>"), null);
 });
+
+// Migration 0023: the author of an unpublished post adds its cover.
+test("Medium covers: the author sets the cover of their own unpublished post", async () => {
+  const id = await t.as(u.member, async () =>
+    (await t.db.query(`select public.medium_post_add('Yığınlar', 'Üye', 'https://docs.google.com/x')`)).rows[0].medium_post_add);
+  const STORED = "https://abc.supabase.co/storage/v1/object/public/covers/medium/" + id + ".jpg?v=1";
+  const set = (user) => t.rpcError(user, `select public.medium_post_set_cover($1, $2)`, [id, STORED]);
+  const allowed = async (user, name) =>
+    (await t.as(user, () => t.db.query(`select public.cover_upload_allowed($1) ok`, [name]))).rows[0].ok;
+
+  assert.equal(await allowed(u.member, `medium/${id}.jpg`), true);
+  assert.equal(await allowed(u.member, `medium/${id}.gif`), false);
+  assert.equal(await allowed(u.member, "medium/not-a-uuid.jpg"), false);
+  assert.equal(await allowed(u.ytHead, `medium/${id}.jpg`), false);
+  assert.equal(await set(u.member), null);
+  assert.match(await set(u.ytHead), /NOT_ALLOWED/);
+
+  // Once published, only Medium leads change it.
+  await t.db.query(`update public.medium_posts set status = 'published', url = 'https://medium.com/x/y-1', published_at = now() where id = $1`, [id]);
+  assert.equal(await allowed(u.member, `medium/${id}.jpg`), false);
+  assert.match(await set(u.member), /NOT_ALLOWED/);
+  assert.equal(await set(u.medHead), null);
+});
