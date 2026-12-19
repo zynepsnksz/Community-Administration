@@ -16,7 +16,7 @@ export default async function PrPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">{committee?.name ?? "PR ve Üye İlişkileri"}</h1>
       {committee ? (
-        <TaskBoard committeeId={committee.id} members={members} tasks={tasks} authz={authz} withShareChecks />
+        <TaskBoard committeeId={committee.id} members={members} tasks={tasks} authz={authz} />
       ) : (
         <p className="text-sm text-slate-500">PR komitesi bulunamadı.</p>
       )}

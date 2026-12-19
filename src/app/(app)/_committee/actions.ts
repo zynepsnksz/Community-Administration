@@ -142,3 +142,19 @@ export async function addTemplate(_prev: ActionState, formData: FormData) {
 export async function deleteTemplate(_prev: ActionState, formData: FormData) {
   return runRpc("template_delete", { p_id: str(formData, "id") }, PATHS);
 }
+
+export async function addTaskPart(_prev: ActionState, formData: FormData) {
+  return runRpc(
+    "task_part_add",
+    { p_task_id: str(formData, "task_id"), p_assignee_id: str(formData, "assignee_id") || null, p_label: str(formData, "label") },
+    PATHS,
+  );
+}
+
+export async function setTaskPartDone(_prev: ActionState, formData: FormData) {
+  return runRpc("task_part_set_done", { p_id: str(formData, "id"), p_done: str(formData, "done") === "true" }, PATHS);
+}
+
+export async function deleteTaskPart(_prev: ActionState, formData: FormData) {
+  return runRpc("task_part_delete", { p_id: str(formData, "id") }, PATHS);
+}

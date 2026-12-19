@@ -63,6 +63,7 @@ export const ADMIN_MESSAGES: Record<string, string> = {
   INVALID_ASSIGNEE: "Görev bu komitenin üyelerinden birine atanmalı.",
   VENUE_REQUIRED: "Mekan ayarlandı demek için önce mekanın adını yaz.",
   SPONSOR_NOT_FOUND: "Sponsor bulunamadı; sayfayı yenile.",
+  DUPLICATE_PART: "Bu kişi bu kısımla zaten görevde.",
   PASSWORD_TOO_SHORT: "Şifre en az 8 karakter olmalı.",
   INVALID_SPECIES: "Bir hayvan türü seç.",
   INVALID_PET_NAME: "Hayvanının adı 1-20 karakter olmalı.",
