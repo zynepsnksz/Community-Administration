@@ -46,7 +46,7 @@ export default async function LoginPage({
       <div className="space-y-1 text-center text-sm text-slate-600">
         <p>
           Hesabın yok mu?{" "}
-          <Link href="/signup" className="font-medium text-slate-900 underline">
+          <Link href="/signup" className="font-medium text-brand-700 underline">
             Hesap oluştur
           </Link>
         </p>

@@ -114,7 +114,7 @@ export default async function NotificationsPage() {
           {items.map((n) => (
             <li
               key={n.id}
-              className={`rounded-xl border p-4 ${n.read_at ? "border-slate-200 bg-white" : "border-blue-200 bg-blue-50"}`}
+              className={`rounded-xl border p-4 ${n.read_at ? "border-slate-200 bg-white" : "border-brand-200 bg-brand-50"}`}
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <p className="min-w-0 font-medium text-slate-900">

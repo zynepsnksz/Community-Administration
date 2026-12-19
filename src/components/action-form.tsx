@@ -57,7 +57,7 @@ export function ActionForm({
           className={`rounded-lg border px-3 py-1.5 text-sm disabled:opacity-60 ${
             danger
               ? "border-red-300 text-red-700 hover:bg-red-50"
-              : "border-slate-300 bg-white hover:bg-slate-50"
+              : "border-brand-600 bg-brand-600 font-medium text-white hover:bg-brand-700"
           }`}
         >
           {pending ? "…" : submitLabel}
@@ -79,4 +79,4 @@ export function ActionForm({
 }
 
 export const inputClass =
-  "rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm outline-none focus:border-slate-500";
+  "rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm outline-none focus:border-brand-500";

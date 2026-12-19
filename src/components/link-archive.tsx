@@ -215,7 +215,7 @@ function LinkCard({
           href={item.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-medium text-blue-700 underline-offset-2 hover:underline"
+          className="font-medium text-brand-700 underline-offset-2 hover:underline"
         >
           {item.title} <span aria-hidden="true">↗</span>
         </a>

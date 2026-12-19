@@ -51,19 +51,19 @@ export function Sidebar({
             title={wide ? undefined : item.label}
             className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${
               isActive(item.href)
-                ? "bg-slate-900 text-white"
-                : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                ? "bg-brand-600 text-white shadow-sm"
+                : "text-slate-600 hover:bg-brand-50 hover:text-brand-700"
             }`}
           >
             <span aria-hidden="true" className="relative w-5 text-center">
               {item.icon}
               {!wide && item.badge ? (
-                <span className="absolute -right-1.5 -top-1 h-2 w-2 rounded-full bg-red-500" />
+                <span className="absolute -right-1.5 -top-1 h-2 w-2 rounded-full bg-brand-500 ring-2 ring-white" />
               ) : null}
             </span>
             {wide && <span className="flex-1">{item.label}</span>}
             {wide && item.badge ? (
-              <span className="rounded-full bg-red-500 px-1.5 text-xs font-medium text-white">{item.badge}</span>
+              <span className={`rounded-full px-1.5 text-xs font-medium ${isActive(item.href) ? "bg-white text-brand-700" : "bg-brand-600 text-white"}`}>{item.badge}</span>
             ) : null}
           </Link>
         ))}
@@ -101,7 +101,7 @@ export function Sidebar({
   return (
     <>
       {/* Phones: top strip with a menu button. */}
-      <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-2 md:hidden">
+      <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-slate-200 border-t-4 border-t-brand-600 bg-white px-4 py-2 md:hidden">
         <button
           type="button"
           onClick={() => setMobileOpen(true)}
@@ -123,7 +123,7 @@ export function Sidebar({
             onClick={() => setMobileOpen(false)}
             className="absolute inset-0 bg-slate-900/40"
           />
-          <aside className="relative flex h-full w-64 flex-col bg-white shadow-xl">
+          <aside className="relative flex h-full w-64 flex-col border-t-4 border-brand-600 bg-white shadow-xl">
             <div className="flex items-center justify-between px-4 py-3">
               <Image src="/hsd-logo.png" alt="HSD Hitit" width={120} height={40} />
               <button
@@ -142,7 +142,7 @@ export function Sidebar({
 
       {/* Wide screens: fixed column that collapses to icons. */}
       <aside
-        className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-slate-200 bg-white transition-[width] md:flex ${
+        className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-t-4 border-slate-200 border-t-brand-600 bg-white transition-[width] md:flex ${
           open ? "w-60" : "w-16"
         }`}
       >

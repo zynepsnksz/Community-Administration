@@ -81,7 +81,7 @@ export function ProjectCard({
           Benzer proje var mı? {similarBadge(p.has_similar)}
         </p>
         {p.similar_url && (
-          <a href={p.similar_url} target="_blank" rel="noopener noreferrer" className="block break-all text-blue-700 underline">
+          <a href={p.similar_url} target="_blank" rel="noopener noreferrer" className="block break-all text-brand-700 underline">
             {p.similar_url}
           </a>
         )}

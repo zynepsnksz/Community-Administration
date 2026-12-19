@@ -4,6 +4,21 @@
   --font-sans: var(--font-geist-sans);
 }
 
+/* HSD Hitit brand red (Huawei red #C7000B at 600). Used for the active menu
+   item, main buttons, tabs, links and focus rings instead of black. */
+@theme {
+  --color-brand-50: #fff1f1;
+  --color-brand-100: #ffe1e2;
+  --color-brand-200: #ffc7c9;
+  --color-brand-300: #ff9ea2;
+  --color-brand-400: #f7565d;
+  --color-brand-500: #e3141d;
+  --color-brand-600: #c7000b;
+  --color-brand-700: #a6000a;
+  --color-brand-800: #87050e;
+  --color-brand-900: #700a11;
+}
+
 body {
   background: var(--color-slate-50);
   color: var(--color-slate-900);

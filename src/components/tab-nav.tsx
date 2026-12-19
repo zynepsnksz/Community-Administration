@@ -18,8 +18,8 @@ export function TabNav({
           href={`${basePath}?tab=${t.id}`}
           className={`whitespace-nowrap border-b-2 px-3 py-2 ${
             t.id === current
-              ? "border-slate-900 font-medium text-slate-900"
-              : "border-transparent text-slate-500 hover:text-slate-900"
+              ? "border-brand-600 font-medium text-brand-700"
+              : "border-transparent text-slate-500 hover:text-brand-700"
           }`}
         >
           {t.label}
