@@ -5,7 +5,7 @@ import { Modal } from "@/components/modal";
 import { getAuthzUser } from "@/lib/authz";
 import { formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
-import { Labeled } from "../_committee/task-board";
+import { Labeled } from "../../_committee/task-board";
 import {
   addSponsor,
   addSponsorshipFile,
@@ -13,7 +13,7 @@ import {
   deleteSponsorshipFile,
   setSponsorStage,
   updateSponsor,
-} from "../organization/actions";
+} from "../actions";
 import {
   CONTRIBUTIONS,
   isOrgLead,
@@ -22,7 +22,7 @@ import {
   STAGE_KEYS,
   type Contribution,
   type SponsorStage,
-} from "../organization/labels";
+} from "../labels";
 
 type Sponsor = {
   id: string;
@@ -120,16 +120,12 @@ export default async function SponsorshipPage() {
     <div className="space-y-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
+          <Link href="/organization" className="text-sm text-slate-500 hover:text-slate-900">
+            ← {committee?.name ?? "Organizasyon ve Sponsorluk"}
+          </Link>
           <h1 className="text-2xl font-semibold">Sponsorluk</h1>
-          <p className="text-sm text-slate-500">{committee?.name ?? "Organizasyon ve Sponsorluk"}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link
-            href="/organization"
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50"
-          >
-            🎪 Etkinlikler
-          </Link>
           {worker && (
             <Modal label="+ Sponsor ekle" title="Sponsor ekle" variant="primary">
               <ActionForm action={addSponsor} submitLabel="Ekle" resetOnSuccess className="grid gap-3">

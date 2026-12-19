@@ -51,10 +51,10 @@ function sharedCheck(task: EventTask | undefined): Check {
   return { state: "todo", text: "Paylaşılmadı" };
 }
 
-// Etkinlikler (Organizasyon ve Sponsorluk): for every approved event, is it
+// Organizasyon ve Sponsorluk (sponsors on /organization/sponsorship): for every approved event, is it
 // ready? Venue is entered here; poster and announcement come from the
 // Sosyal Medya and PR tasks the event created (0020), sponsors from
-// /sponsorship. Below that, the committee's own tasks.
+// /organization/sponsorship. Below that, the committee's own tasks.
 export default async function OrganizationPage() {
   const authz = await getAuthzUser();
   const supabase = await createClient();
@@ -167,7 +167,7 @@ export default async function OrganizationPage() {
             }
             extra={
               eventSponsors.length > 0 && (
-                <Link href="/sponsorship" className="text-brand-700 hover:underline">
+                <Link href="/organization/sponsorship" className="text-brand-700 hover:underline">
                   Gör
                 </Link>
               )
@@ -202,12 +202,11 @@ export default async function OrganizationPage() {
     <div className="space-y-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Etkinlikler</h1>
-          <p className="text-sm text-slate-500">{committee?.name ?? "Organizasyon ve Sponsorluk"}</p>
+          <h1 className="text-2xl font-semibold">{committee?.name ?? "Organizasyon ve Sponsorluk"}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link
-            href="/sponsorship"
+            href="/organization/sponsorship"
             className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50"
           >
             🤝 Sponsorluk
