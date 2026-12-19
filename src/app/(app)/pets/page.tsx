@@ -187,10 +187,6 @@ export default async function PetsPage() {
               </li>
             ))}
           </ul>
-          <p className="text-xs text-slate-500">
-            Aksesuarlar:{" "}
-            {ACCESSORIES.filter((a) => !a.seasonMonths).map((a) => `${a.name} ${a.minPoints}`).join(", ")}.
-          </p>
         </div>
         <div className="space-y-2">
           <h2 className="text-lg font-semibold">Puan geçmişin</h2>
