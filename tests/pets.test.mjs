@@ -56,7 +56,7 @@ test("points come from finished tasks, published posts and approved events", asy
        values ($1, $2, $3, 'done', now() - make_interval(hours => $4), now())`,
       [committee, title, u.tech, hours]);
   }
-  // Published post by "ali  VELİ"-style name goes to Ali Veli; editor gets 5.
+  // Published post by "ali  VELİ"-style name goes to Ali Veli; the editor gets nothing (0026).
   await t.db.query(
     `insert into public.medium_posts (title, author_name, status, url, published_at, editor_id)
      values ('Yazı', ' ali  veli ', 'published', 'https://medium.com/a', now(), $1)`, [u.other]);
@@ -69,8 +69,7 @@ test("points come from finished tasks, published posts and approved events", asy
   assert.equal(b[u.tech].month_points, 15 + 10 + 20 + 5);
   assert.equal(b[u.tech].total_points, 50);
   assert.equal(b[u.tech].month_place, 1);
-  assert.equal(b[u.other].month_points, 5);
-  assert.equal(b[u.other].month_place, 2);
+  assert.equal(b[u.other], undefined);
   assert.equal(b[u.ambassador], undefined);
 
   const history = await rows(u.other, `select * from public.points_history($1)`, [u.tech]);
