@@ -175,7 +175,7 @@ export default async function MediumPage() {
                                 <input name="cover" type="file" required accept="image/jpeg,image/png,image/webp" className="text-sm" />
                               </ActionForm>
                               <p className="text-xs text-slate-500">
-                                JPG, PNG ya da WEBP, en fazla 2 MB. Yüklemezsen yazının Medium görseli denenir, bulunamazsa HSD logosu görünür.
+                                JPG, PNG ya da WEBP, en fazla 2 MB.
                               </p>
                               {!p.cover_url?.includes("/storage/v1/object/public/covers/") && (
                                 <ActionForm action={refetchMediumCover} submitLabel="Medium görselini getir">
@@ -197,7 +197,6 @@ export default async function MediumPage() {
                               <input type="hidden" name="status" value="revision" />
                               <input type="hidden" name="editor_id" value={post.editor_id ?? ""} />
                               <input type="hidden" name="editor_note" value={post.editor_note} />
-                              <span className="text-sm text-slate-600">Yazı listeden çıkar, süreçte &quot;Revize geldi&quot; olur.</span>
                             </ActionForm>
                           )}
                         </div>

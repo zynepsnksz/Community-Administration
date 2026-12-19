@@ -84,10 +84,6 @@ export default async function PetsPage() {
     <div className="space-y-10">
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold">Hayvan Bahçesi</h1>
-        <p className="text-sm text-slate-600">
-          Herkesin bir sanal hayvanı var. Komitede iş çıkardıkça puan kazanırsın, puanın arttıkça hayvanına aksesuar
-          açılır. Dönemlik aksesuarları sadece ayın ilk 3&apos;ü takabilir.
-        </p>
       </div>
 
       {/* My pet */}
@@ -124,7 +120,6 @@ export default async function PetsPage() {
                   <dd className="text-lg font-semibold">{mine.totalPoints} puan</dd>
                 </div>
               </dl>
-              <p className="text-xs text-slate-500">Beslemek ve top atmak için soldaki menünün altındaki hayvana bak.</p>
               <div className="flex flex-wrap gap-2">
                 <Modal label="👗 Dolap" title={`${myPet.name} için aksesuar`} variant="primary">
                   <Wardrobe species={myPet.species} color={myPet.color} worn={myPet.accessories} unlocked={unlocked} totalPoints={mine.totalPoints} />
@@ -169,7 +164,6 @@ export default async function PetsPage() {
                   <span className="text-slate-600">Neden</span>
                   <input name="reason" required maxLength={200} placeholder="ör. Etkinlik afişini bir günde hazırladı" className={inputClass} />
                 </label>
-                <p className="text-xs text-slate-500">Kişiye bildirim gider; herkes puan geçmişinde görür.</p>
               </ActionForm>
             </Modal>
           )}
@@ -194,14 +188,14 @@ export default async function PetsPage() {
             ))}
           </ul>
           <p className="text-xs text-slate-500">
-            Hayvanı beslemek ve onunla oynamak puan vermez, sadece mutlu eder. Aksesuarlar toplam puanla açılır:{" "}
+            Aksesuarlar:{" "}
             {ACCESSORIES.filter((a) => !a.seasonMonths).map((a) => `${a.name} ${a.minPoints}`).join(", ")}.
           </p>
         </div>
         <div className="space-y-2">
           <h2 className="text-lg font-semibold">Puan geçmişin</h2>
           {(historyRows ?? []).length === 0 ? (
-            <p className="text-sm text-slate-500">Henüz puanın yok. İlk tamamladığın görevle başlar.</p>
+            <p className="text-sm text-slate-500">Henüz puanın yok.</p>
           ) : (
             <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 bg-white text-sm">
               {((historyRows ?? []) as HistoryRow[]).map((h, i) => (

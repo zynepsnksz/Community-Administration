@@ -76,9 +76,6 @@ export default async function NotificationsPage() {
                   <span className="text-slate-600">Not</span>
                   <textarea name="body" required rows={4} className={inputClass} />
                 </label>
-                <p className="text-xs text-slate-500">
-                  Seçtiğin herkes notu kendi Bildirimler sayfasında görür (sen hariç).
-                </p>
               </ActionForm>
             </Modal>
           )}
@@ -101,7 +98,6 @@ export default async function NotificationsPage() {
                 <span className="text-slate-600">Not</span>
                 <textarea name="body" required rows={4} className={inputClass} />
               </label>
-              <p className="text-xs text-slate-500">Notu yalnızca o kişi görür, kendi Bildirimler sayfasında.</p>
             </ActionForm>
           </Modal>
         </div>

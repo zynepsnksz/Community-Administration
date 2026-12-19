@@ -193,7 +193,6 @@ export function Calendar({
             {l.label}
           </li>
         ))}
-        <li className="text-slate-500">Geçmiş günler koyu, bugün ve sonrası açık renkte.</li>
       </ul>
 
       {selected && (

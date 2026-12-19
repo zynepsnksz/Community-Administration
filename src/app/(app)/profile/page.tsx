@@ -44,10 +44,6 @@ export default async function ProfilePage() {
           />
         </label>
       </ActionForm>
-
-      <p className="text-xs text-slate-500">
-        Şifreni unutursan Kampüs Elçisi&apos;nden geçici şifre iste.
-      </p>
     </div>
   );
 }
