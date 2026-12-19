@@ -72,3 +72,42 @@ test("personal notes: to someone else only; read by the recipient; mark read", a
   await t.as(u.ytHead, () => t.db.query(`select public.notifications_mark_read()`));
   assert.ok((await inbox(u.ytHead))[0].read_at);
 });
+
+test("notes to many (0022): who may send to whom; recipients only", async () => {
+  const send = (user, audience, committee, body = "Toplantı cuma 18:00") =>
+    err(user, `select public.notification_broadcast($1, $2, $3)`, [audience, committee, body]);
+  const committeeId = async (slug) =>
+    (await t.db.query(`select id from public.committees where slug = $1`, [slug])).rows[0].id;
+  const tech = await committeeId("technical");
+  const medium = await committeeId("medium");
+  const assistant = await t.addUser({ email: "yardimci@x.com", globalRole: "ambassador_assistant" });
+  const count = async (user) =>
+    (await inbox(user)).filter((n) => n.kind === "announcement").length;
+
+  // A plain member, or a head writing to everyone / another committee: refused.
+  assert.match(await send(u.member, "everyone", null) ?? "", /INVALID_AUDIENCE/);
+  assert.match(await send(u.member, "committee", tech) ?? "", /INVALID_AUDIENCE/);
+  assert.match(await send(u.medHead, "everyone", null) ?? "", /INVALID_AUDIENCE/);
+  assert.match(await send(u.medHead, "committee", tech) ?? "", /INVALID_AUDIENCE/);
+  assert.match(await send(u.ambassador, "everyone", null, "  ") ?? "", /INVALID_BODY/);
+  assert.match(await send(u.ambassador, "nobody", null) ?? "", /INVALID_AUDIENCE/);
+
+  // A head writes to their own committee: only its members get it.
+  assert.equal(await send(u.medHead, "committee", medium), null);
+  assert.equal(await count(u.medHead), 0); // not the sender
+  assert.equal(await count(u.member), 0);
+
+  // The assistant writes to the Teknik committee: only u.member is in it.
+  assert.equal(await send(assistant, "committee", tech), null);
+  assert.equal(await count(u.member), 1);
+  assert.equal(await count(u.other), 0);
+  const [n] = (await inbox(u.member)).filter((x) => x.kind === "announcement");
+  assert.match(n.title, /komitesine not gönderdi/);
+
+  // The ambassador writes to everyone: every approved active user but herself.
+  assert.equal(await send(u.ambassador, "everyone", null), null);
+  assert.equal(await count(u.other), 1);
+  assert.equal(await count(u.member), 2);
+  assert.equal(await count(assistant), 1);
+  assert.equal(await count(u.ambassador), 0);
+});

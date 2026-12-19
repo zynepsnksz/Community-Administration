@@ -3,12 +3,13 @@ import { ActionForm, inputClass } from "@/components/action-form";
 import { Modal } from "@/components/modal";
 import { getAuthzUser } from "@/lib/authz";
 import { formatDateTime } from "@/lib/format";
+import { broadcastAudiences } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { markRead, sendNote } from "./actions";
+import { markRead, sendBroadcast, sendNote } from "./actions";
 
 type Notification = {
   id: string;
-  kind: "medium_published" | "event_approved" | "event_rejected" | "yt_closed" | "note";
+  kind: "medium_published" | "event_approved" | "event_rejected" | "yt_closed" | "note" | "announcement";
   title: string;
   body: string;
   link: string | null;
@@ -22,15 +23,18 @@ const ICONS: Record<Notification["kind"], string> = {
   event_rejected: "✖",
   yt_closed: "▶",
   note: "💬",
+  announcement: "📢",
 };
 
 // Bildirimler: notes for this account only (published post, approved event,
 // closed YouTube suggestion with its reason, notes others left), and a form
-// to leave someone a note. The database shows each person only their own.
+// to leave someone a note. Management and committee heads can also send a
+// note to all members or to a committee (0022). The database shows each
+// person only their own.
 export default async function NotificationsPage() {
   const authz = await getAuthzUser();
   const supabase = await createClient();
-  const [{ data: rows }, { data: people }] = await Promise.all([
+  const [{ data: rows }, { data: people }, { data: committees }] = await Promise.all([
     supabase
       .from("notifications")
       .select("id, kind, title, body, link, created_at, read_at")
@@ -43,7 +47,9 @@ export default async function NotificationsPage() {
       .eq("approval_status", "approved")
       .neq("id", authz.profile.id)
       .order("full_name"),
+    supabase.from("committees").select("id, name").eq("is_active", true).order("sort_order"),
   ]);
+  const audiences = broadcastAudiences(authz, (committees ?? []) as { id: string; name: string }[]);
   const items = (rows ?? []) as Notification[];
   const unread = items.filter((n) => !n.read_at).length;
 
@@ -53,6 +59,29 @@ export default async function NotificationsPage() {
         <h1 className="text-2xl font-semibold">Bildirimler</h1>
         <div className="flex flex-wrap items-center gap-2">
           {unread > 0 && <ActionForm action={markRead} submitLabel="Tümünü okundu say" />}
+          {audiences.length > 0 && (
+            <Modal label="📢 Üyelere not gönder" title="Üyelere not gönder">
+              <ActionForm action={sendBroadcast} submitLabel="Gönder" resetOnSuccess className="grid gap-3">
+                <label className="grid gap-1 text-sm">
+                  <span className="text-slate-600">Kime</span>
+                  <select name="audience" required defaultValue={audiences[0].value} className={inputClass}>
+                    {audiences.map((a) => (
+                      <option key={a.value} value={a.value}>
+                        {a.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="grid gap-1 text-sm">
+                  <span className="text-slate-600">Not</span>
+                  <textarea name="body" required rows={4} className={inputClass} />
+                </label>
+                <p className="text-xs text-slate-500">
+                  Seçtiğin herkes notu kendi Bildirimler sayfasında görür (sen hariç).
+                </p>
+              </ActionForm>
+            </Modal>
+          )}
           <Modal label="+ Birine not bırak" title="Birine not bırak" variant="primary">
             <ActionForm action={sendNote} submitLabel="Gönder" resetOnSuccess className="grid gap-3">
               <label className="grid gap-1 text-sm">

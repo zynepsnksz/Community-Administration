@@ -146,6 +146,24 @@ export function noteAudiences(
     : [{ value: "everyone", label: "Herkes" }, ...heads, { value: "ambassador", label: "Sadece elçi" }];
 }
 
+// Notes to many members on Bildirimler (migration 0022; the SQL function
+// enforces the same): the ambassador and the assistant write to everyone or
+// to any committee; a committee head writes to their own committee.
+export function broadcastAudiences(
+  user: AuthzUser,
+  committees: { id: string; name: string }[],
+): { value: string; label: string }[] {
+  if (MANAGEMENT.includes(user.globalRole)) {
+    return [
+      { value: "everyone", label: "Tüm üyeler" },
+      ...committees.map((c) => ({ value: `committee:${c.id}`, label: `${c.name} komitesi` })),
+    ];
+  }
+  return committees
+    .filter((c) => user.committeeRoles[c.id] === "head")
+    .map((c) => ({ value: `committee:${c.id}`, label: `${c.name} komitesi` }));
+}
+
 // Committee tasks (migration 0019; the SQL functions enforce the same).
 
 // Assigns, edits and deletes the committee's tasks: its head and the ambassador.
