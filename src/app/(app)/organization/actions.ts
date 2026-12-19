@@ -4,8 +4,8 @@ import type { ActionState } from "@/components/action-form";
 import { runRpc, str } from "@/lib/actions";
 
 // Organizasyon ve Sponsorluk: venue per event (/organization), sponsors and
-// sponsorship files (/sponsorship). The database functions (0024) check who may.
-const PATHS = ["/organization", "/sponsorship"];
+// sponsorship files (/organization/sponsorship). The database functions (0024) check who may.
+const PATHS = ["/organization", "/organization/sponsorship"];
 
 export async function setEventLogistics(_prev: ActionState, formData: FormData) {
   return runRpc(
