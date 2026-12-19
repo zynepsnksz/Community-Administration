@@ -3,18 +3,51 @@ import { ActionForm, inputClass } from "@/components/action-form";
 import { Badge } from "@/components/badge";
 import { formatDate } from "@/lib/format";
 import { setEventForm } from "../_committee/actions";
-import { addEvent, deleteEvent, reviewEvent, suggestEvent } from "./actions";
+import { addEvent, deleteEvent, reviewEvent, setEventType, suggestEvent } from "./actions";
 
 export type CalendarEvent = {
   id: string;
   title: string;
   description: string;
   event_date: string;
+  event_type: EventType;
   status: "suggested" | "approved" | "rejected";
   form_url: string | null;
   suggested_by: string | null;
   suggester: { full_name: string } | null;
 };
+
+export type EventType = "face_to_face" | "youtube" | "online";
+
+export const EVENT_TYPES: Record<EventType, string> = {
+  face_to_face: "Yüz yüze",
+  youtube: "YouTube",
+  online: "Online",
+};
+
+// Colour group of an event: pending ones share one colour; approved ones get
+// one per type. Past days use the darker shade, today and later the lighter.
+type Tone = "pending" | EventType;
+const toneOf = (e: CalendarEvent): Tone => (e.status === "approved" ? e.event_type ?? "face_to_face" : "pending");
+
+const CHIP: Record<Tone, { past: string; future: string }> = {
+  pending: { past: "bg-amber-300 text-amber-950", future: "bg-amber-100 text-amber-900" },
+  face_to_face: { past: "bg-emerald-300 text-emerald-950", future: "bg-emerald-100 text-emerald-900" },
+  youtube: { past: "bg-red-300 text-red-950", future: "bg-red-100 text-red-900" },
+  online: { past: "bg-blue-300 text-blue-950", future: "bg-blue-100 text-blue-900" },
+};
+const DOT: Record<Tone, { past: string; future: string }> = {
+  pending: { past: "bg-amber-600", future: "bg-amber-400" },
+  face_to_face: { past: "bg-emerald-600", future: "bg-emerald-400" },
+  youtube: { past: "bg-red-600", future: "bg-red-400" },
+  online: { past: "bg-blue-600", future: "bg-blue-400" },
+};
+const LEGEND: { tone: Tone; label: string }[] = [
+  { tone: "pending", label: "Onay bekliyor" },
+  { tone: "face_to_face", label: "Yüz yüze" },
+  { tone: "youtube", label: "YouTube" },
+  { tone: "online", label: "Online" },
+];
 
 const WEEKDAYS = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
 const MONTHS = [
@@ -100,18 +133,27 @@ export function Calendar({
             if (day === null) return <div key={i} className="min-h-14 border-b border-r sm:min-h-20 border-slate-100 bg-slate-50/50" />;
             const date = iso(year, month, day);
             const list = onDay(date);
+            const when = date < today ? "past" : "future";
             return (
               <Link
                 key={i}
                 href={`/?ay=${ym}&gun=${date}`}
                 scroll={false}
-                className={`min-h-14 min-w-0 overflow-hidden border-b border-r sm:min-h-20 border-slate-100 p-1 text-left hover:bg-slate-50 sm:p-1.5 ${
-                  date === selected ? "bg-brand-50 ring-2 ring-inset ring-brand-400" : ""
+                className={`min-h-14 min-w-0 overflow-hidden border-b border-r sm:min-h-20 border-slate-100 p-1 text-left sm:p-1.5 ${
+                  date === selected
+                    ? "bg-brand-50 ring-2 ring-inset ring-brand-400"
+                    : when === "past"
+                      ? "bg-slate-100 hover:bg-slate-200"
+                      : "bg-white hover:bg-slate-50"
                 }`}
               >
                 <span
                   className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs ${
-                    date === today ? "bg-brand-600 font-semibold text-white" : "text-slate-600"
+                    date === today
+                      ? "bg-brand-600 font-semibold text-white"
+                      : when === "past"
+                        ? "text-slate-500"
+                        : "font-medium text-slate-800"
                   }`}
                 >
                   {day}
@@ -122,7 +164,7 @@ export function Calendar({
                     {list.slice(0, 4).map((e) => (
                       <span
                         key={e.id}
-                        className={`h-1.5 w-1.5 rounded-full ${e.status === "approved" ? "bg-blue-500" : "bg-amber-500"}`}
+                        className={`h-1.5 w-1.5 rounded-full ${DOT[toneOf(e)][when]}`}
                       />
                     ))}
                   </span>
@@ -131,9 +173,7 @@ export function Calendar({
                   {list.slice(0, 3).map((e) => (
                     <span
                       key={e.id}
-                      className={`block truncate rounded px-1 text-[11px] ${
-                        e.status === "approved" ? "bg-blue-100 text-blue-900" : "bg-amber-100 text-amber-900"
-                      }`}
+                      className={`block truncate rounded px-1 text-[11px] ${CHIP[toneOf(e)][when]}`}
                     >
                       {e.title}
                     </span>
@@ -145,6 +185,16 @@ export function Calendar({
           })}
         </div>
       </div>
+
+      <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600" aria-label="Renk açıklaması">
+        {LEGEND.map((l) => (
+          <li key={l.tone} className="flex items-center gap-1.5">
+            <span className={`h-2.5 w-2.5 rounded-sm ${DOT[l.tone].future}`} />
+            {l.label}
+          </li>
+        ))}
+        <li className="text-slate-500">Geçmiş günler koyu, bugün ve sonrası açık renkte.</li>
+      </ul>
 
       {selected && (
         <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
@@ -199,6 +249,7 @@ function EventRow({
   canSetForm?: boolean;
 }) {
   const canDelete = isAmbassador || (e.suggested_by === userId && e.status === "suggested");
+  const canSetType = e.status !== "rejected" && canDelete;
   return (
     <li className="rounded-lg border border-slate-200 p-3 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -206,7 +257,7 @@ function EventRow({
           <p className="break-words font-medium">{e.title}</p>
           <p className="text-xs text-slate-500">
             {showDate && <>{formatDate(e.event_date)} · </>}
-            Öneren: {e.suggester?.full_name || "?"}
+            {EVENT_TYPES[e.event_type ?? "face_to_face"]} · Öneren: {e.suggester?.full_name || "?"}
           </p>
         </div>
         {e.status === "suggested" && <Badge tone="amber">Onay bekliyor</Badge>}
@@ -222,6 +273,15 @@ function EventRow({
         >
           📝 Formu aç
         </a>
+      )}
+      {canSetType && (
+        <details className="mt-2">
+          <summary className="cursor-pointer text-xs text-slate-500">Türünü değiştir</summary>
+          <ActionForm action={setEventType} submitLabel="Kaydet" className="mt-2 flex flex-wrap items-center gap-2">
+            <input type="hidden" name="id" value={e.id} />
+            <TypeSelect defaultValue={e.event_type ?? "face_to_face"} />
+          </ActionForm>
+        </details>
       )}
       {canSetForm && e.status === "approved" && (
         <details className="mt-2">
@@ -277,7 +337,18 @@ function EventForm({
     <ActionForm action={action} submitLabel={submitLabel} resetOnSuccess className="grid gap-2 border-t border-slate-100 pt-3">
       <input type="hidden" name="date" value={date} />
       <input name="title" required placeholder="Etkinlik adı" aria-label="Etkinlik adı" className={inputClass} />
+      <TypeSelect />
       <textarea name="description" rows={2} placeholder="Açıklama (isteğe bağlı)" aria-label="Açıklama" className={inputClass} />
     </ActionForm>
+  );
+}
+
+function TypeSelect({ defaultValue = "face_to_face" }: { defaultValue?: EventType }) {
+  return (
+    <select name="event_type" defaultValue={defaultValue} aria-label="Etkinlik türü" className={inputClass}>
+      {(Object.keys(EVENT_TYPES) as EventType[]).map((t) => (
+        <option key={t} value={t}>{EVENT_TYPES[t]}</option>
+      ))}
+    </select>
   );
 }

@@ -5,7 +5,7 @@ import { runRpc, str } from "@/lib/actions";
 
 // Committee tasks live on /pr and /technical; mentor suggestions and
 // project ideas on /technical. The database functions (0019) check who may.
-const PATHS = ["/pr", "/technical", "/social", "/social/templates"];
+const PATHS = ["/pr", "/technical", "/social", "/social/templates", "/organization"];
 
 const optionalDate = (formData: FormData, key: string) => str(formData, key) || null;
 

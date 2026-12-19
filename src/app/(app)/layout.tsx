@@ -1,9 +1,11 @@
 import { cookies } from "next/headers";
+import type { SidebarPet } from "@/components/pet-widget";
 import { Sidebar, type NavItem } from "@/components/sidebar";
 import { getAuthzUser } from "@/lib/authz";
 import { isAuthSkipped } from "@/lib/dev-skip-auth";
 import { GLOBAL_ROLE_LABELS } from "@/lib/labels";
 import { can } from "@/lib/permissions";
+import { visibleAccessories, type PetColor, type Species } from "@/lib/pets";
 import { SIDEBAR_COOKIE } from "@/lib/sidebar";
 import { createClient } from "@/lib/supabase/server";
 
@@ -35,6 +37,35 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     unreadCount = count ?? 0;
   }
 
+  // The signed-in user's pet at the bottom of the menu, wearing only what
+  // their points allow right now (Hayvan Bahçesi, 0025).
+  let pet: SidebarPet | null = null;
+  if (!isAuthSkipped) {
+    const supabase = await createClient();
+    const { data: row } = await supabase
+      .from("pets")
+      .select("species, name, color, accessories, fed_at, played_at")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (row) {
+      const { data: board } = await supabase.rpc("points_board");
+      const mine = ((board ?? []) as { user_id: string; total_points: number; month_place: number | null; last_month_place: number | null }[])
+        .find((b) => b.user_id === user.id);
+      pet = {
+        species: row.species as Species,
+        color: row.color as PetColor,
+        name: row.name as string,
+        accessories: visibleAccessories(
+          (row.accessories ?? []) as string[],
+          { totalPoints: mine?.total_points ?? 0, monthPlace: mine?.month_place ?? null, lastMonthPlace: mine?.last_month_place ?? null },
+          new Date(),
+        ),
+        fedAt: row.fed_at as string | null,
+        playedAt: row.played_at as string | null,
+      };
+    }
+  }
+
   const nav: NavItem[] = [
     { href: "/", label: "Dashboard", icon: "🏠", show: true },
     { href: "/notifications", label: "Bildirimler", icon: "🔔", show: true, badge: unreadCount },
@@ -43,6 +74,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     { href: "/social", label: "Sosyal Medya", icon: "📱", show: true },
     { href: "/pr", label: "PR", icon: "📣", show: true },
     { href: "/technical", label: "Teknik", icon: "🛠", show: true },
+    { href: "/organization", label: "Etkinlikler", icon: "🎪", show: true },
+    { href: "/sponsorship", label: "Sponsorluk", icon: "🤝", show: true },
     { href: "/reports", label: "Raporlar", icon: "📄", show: true },
     { href: "/members", label: "Üyeler", icon: "👥", show: true },
     { href: "/admin", label: "Yönetim", icon: "⚙", show: can(authz, "admin.view"), badge: pendingCount },
@@ -63,6 +96,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           userName={user.full_name || user.email}
           userRole={GLOBAL_ROLE_LABELS[user.global_role]}
           defaultOpen={sidebarOpen}
+          pet={pet}
         />
         <main className="mx-auto w-full max-w-5xl min-w-0 flex-1 px-4 py-8">{children}</main>
       </div>

@@ -111,3 +111,27 @@ test("notes: who reads which note", async () => {
   assert.match(await err(u.ytHead, `select public.note_delete($1)`, [id]), /NOT_ALLOWED/);
   assert.equal(await err(u.ytCore, `select public.note_delete($1)`, [id]), null);
 });
+
+// Migration 0023: event type (yüz yüze / YouTube / online).
+test("calendar: event type is set on suggest/add and changed by the right people", async () => {
+  const type = async (id) => (await t.db.query(`select event_type from public.calendar_events where id = $1`, [id])).rows[0].event_type;
+  const plain = await scalar(u.ytCore, `select public.event_suggest('Eski çağrı', '2027-01-05', '')`);
+  assert.equal(await type(plain), "face_to_face");
+  const yt = await scalar(u.ytCore, `select public.event_suggest('Code Cast', '2027-01-06', '', 'youtube')`);
+  assert.equal(await type(yt), "youtube");
+  const online = await scalar(u.ambassador, `select public.event_add('Webinar', '2027-01-07', '', 'online')`);
+  assert.equal(await type(online), "online");
+  assert.match(await err(u.ytCore, `select public.event_suggest('X', '2027-01-08', '', 'party')`), /INVALID_EVENT_TYPE/);
+  assert.match(await err(u.ambassador, `select public.event_add('X', '2027-01-08', '', null)`), /INVALID_EVENT_TYPE/);
+
+  // Suggester changes their own pending one; others can't; ambassador any.
+  assert.equal(await err(u.ytCore, `select public.event_set_type($1, 'online')`, [yt]), null);
+  assert.equal(await type(yt), "online");
+  assert.match(await err(u.medCore, `select public.event_set_type($1, 'youtube')`, [yt]), /NOT_ALLOWED/);
+  assert.match(await err(u.ytCore, `select public.event_set_type($1, 'youtube')`, [online]), /NOT_ALLOWED/);
+  assert.match(await err(u.ytCore, `select public.event_set_type($1, 'party')`, [yt]), /INVALID_EVENT_TYPE/);
+  assert.equal(await err(u.ambassador, `select public.event_review($1, true)`, [yt]), null);
+  assert.match(await err(u.ytCore, `select public.event_set_type($1, 'youtube')`, [yt]), /NOT_ALLOWED/);
+  assert.equal(await err(u.ambassador, `select public.event_set_type($1, 'youtube')`, [yt]), null);
+  assert.equal(await type(yt), "youtube");
+});

@@ -9,6 +9,7 @@ const eventArgs = (formData: FormData) => ({
   p_title: str(formData, "title"),
   p_date: str(formData, "date") || null,
   p_description: str(formData, "description"),
+  p_type: str(formData, "event_type") || "face_to_face",
 });
 
 export async function suggestEvent(_prev: ActionState, formData: FormData) {
@@ -21,6 +22,10 @@ export async function addEvent(_prev: ActionState, formData: FormData) {
 
 export async function reviewEvent(_prev: ActionState, formData: FormData) {
   return runRpc("event_review", { p_id: str(formData, "id"), p_approve: str(formData, "approve") === "true" }, PATH);
+}
+
+export async function setEventType(_prev: ActionState, formData: FormData) {
+  return runRpc("event_set_type", { p_id: str(formData, "id"), p_type: str(formData, "event_type") }, PATH);
 }
 
 export async function deleteEvent(_prev: ActionState, formData: FormData) {

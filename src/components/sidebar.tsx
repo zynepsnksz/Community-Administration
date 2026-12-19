@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { PetWidget, type SidebarPet } from "@/components/pet-widget";
 import { SIDEBAR_COOKIE } from "@/lib/sidebar";
 
 export type NavItem = { href: string; label: string; icon: string; badge?: number };
@@ -16,11 +17,13 @@ export function Sidebar({
   userName,
   userRole,
   defaultOpen,
+  pet = null,
 }: {
   nav: NavItem[];
   userName: string;
   userRole: string;
   defaultOpen: boolean;
+  pet?: SidebarPet | null;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(defaultOpen);
@@ -42,7 +45,7 @@ export function Sidebar({
 
   const content = (wide: boolean, onPick?: () => void) => (
     <>
-      <nav className="flex-1 space-y-1 px-2 py-3">
+      <nav className="flex-1 space-y-1 overflow-y-auto px-2 py-3">
         {nav.map((item) => (
           <Link
             key={item.href}
@@ -68,6 +71,9 @@ export function Sidebar({
           </Link>
         ))}
       </nav>
+
+      {/* Sanal hayvan (Hayvan Bahçesi, migration 0025). */}
+      <PetWidget pet={pet} wide={wide} />
 
       <div className="space-y-2 border-t border-slate-200 p-2 text-sm">
         <Link

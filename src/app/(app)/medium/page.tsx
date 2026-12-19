@@ -80,7 +80,7 @@ export default async function MediumPage() {
                 <span className="text-slate-600">Yazı linki (Medium taslağı, Google Docs vb.)</span>
                 <input name="url" type="url" required placeholder="https://…" className={inputClass} />
               </label>
-              {lead && <CoverField />}
+              <CoverField />
             </ActionForm>
           </Modal>
         </div>

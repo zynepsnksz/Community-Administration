@@ -28,7 +28,7 @@ export default async function DashboardPage({
       supabase.from("committees").select("id, name, is_active").eq("is_active", true).order("sort_order"),
       supabase
         .from("calendar_events")
-        .select("id, title, description, event_date, status, form_url, suggested_by, suggester:profiles!calendar_events_suggested_by_fkey(full_name)")
+        .select("id, title, description, event_date, event_type, status, form_url, suggested_by, suggester:profiles!calendar_events_suggested_by_fkey(full_name)")
         .gte("event_date", from)
         .lte("event_date", to)
         .order("created_at"),
@@ -36,7 +36,7 @@ export default async function DashboardPage({
       isAmbassador
         ? supabase
             .from("calendar_events")
-            .select("id, title, description, event_date, status, form_url, suggested_by, suggester:profiles!calendar_events_suggested_by_fkey(full_name)")
+            .select("id, title, description, event_date, event_type, status, form_url, suggested_by, suggester:profiles!calendar_events_suggested_by_fkey(full_name)")
             .eq("status", "suggested")
             .order("event_date")
         : Promise.resolve({ data: [] }),
