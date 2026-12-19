@@ -221,10 +221,6 @@ export default async function OrganizationPage() {
 
       <section className="space-y-3">
         <h2 className="text-lg font-medium">Etkinlik hazırlığı</h2>
-        <p className="text-sm text-slate-500">
-          Takvimde onaylanan etkinlikler. Afiş ve paylaşım bilgisi Sosyal Medya&apos;nın, duyuru PR&apos;ın
-          görevlerinden geliyor; mekanı buradan giriyoruz.
-        </p>
         {upcoming.length === 0 ? (
           <p className="text-sm text-slate-500">Yaklaşan onaylı etkinlik yok.</p>
         ) : (

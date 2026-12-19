@@ -20,13 +20,6 @@ export function InvitesTab({ data }: { data: AdminData }) {
       {can(authz, "invite.add") && (
         <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
           <h2 className="font-medium">Üye ekle</h2>
-          <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-600">
-            <li>E-postayı (ve istersen adını, komitesini) buraya ekle.</li>
-            <li>
-              Aşağıdaki listeden kişiye özel kayıt linkini kopyalayıp gönder. Bu linkle kayıt olan
-              onaysız girer, komite rolü otomatik verilir.
-            </li>
-          </ol>
           <ActionForm action={inviteMember} submitLabel="Üye ekle" resetOnSuccess className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1 text-sm">
               <span className="text-slate-600">E-posta</span>
@@ -118,9 +111,6 @@ export function InvitesTab({ data }: { data: AdminData }) {
 
       <section className="space-y-2">
         <h2 className="font-medium">Hesap açanlar ({registered.length})</h2>
-        <p className="text-sm text-slate-600">
-          Listeden çıkarılan kişinin erişimi hemen kapanır.
-        </p>
         <InviteList
           items={registered}
           render={(invite) => {
