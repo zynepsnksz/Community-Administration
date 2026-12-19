@@ -97,7 +97,7 @@ function GuestCard({ s, authz, youtubeId }: { s: Suggestion; authz: AuthzUser; y
               href={s.linkedin_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-medium text-blue-700 underline-offset-2 hover:underline"
+              className="font-medium text-brand-700 underline-offset-2 hover:underline"
             >
               {s.speaker_full_name} <span aria-hidden="true">↗</span>
             </a>

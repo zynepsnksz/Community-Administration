@@ -36,7 +36,7 @@ export default async function SignUpPage({
 
       <p className="text-center text-sm text-slate-600">
         Hesabın var mı?{" "}
-        <Link href="/login" className="font-medium text-slate-900 underline">
+        <Link href="/login" className="font-medium text-brand-700 underline">
           Giriş yap
         </Link>
       </p>

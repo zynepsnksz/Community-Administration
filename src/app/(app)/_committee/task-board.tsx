@@ -252,7 +252,7 @@ function TaskCard({
             <dt className="text-slate-500">{linkLabel}</dt>
             <dd className="min-w-0 break-all">
               {t.github_url ? (
-                <a href={t.github_url} target="_blank" rel="noopener noreferrer" className="text-blue-700 underline">
+                <a href={t.github_url} target="_blank" rel="noopener noreferrer" className="text-brand-700 underline">
                   {t.github_url}
                 </a>
               ) : (

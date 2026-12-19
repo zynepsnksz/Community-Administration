@@ -106,12 +106,12 @@ export function Calendar({
                 href={`/?ay=${ym}&gun=${date}`}
                 scroll={false}
                 className={`min-h-14 min-w-0 overflow-hidden border-b border-r sm:min-h-20 border-slate-100 p-1 text-left hover:bg-slate-50 sm:p-1.5 ${
-                  date === selected ? "bg-blue-50 ring-2 ring-inset ring-blue-400" : ""
+                  date === selected ? "bg-brand-50 ring-2 ring-inset ring-brand-400" : ""
                 }`}
               >
                 <span
                   className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs ${
-                    date === today ? "bg-slate-900 font-semibold text-white" : "text-slate-600"
+                    date === today ? "bg-brand-600 font-semibold text-white" : "text-slate-600"
                   }`}
                 >
                   {day}

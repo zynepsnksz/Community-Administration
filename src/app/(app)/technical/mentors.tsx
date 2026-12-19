@@ -63,7 +63,7 @@ export function MentorCard({ m, authz, lead }: { m: MentorSuggestion; authz: Aut
         <dt className="text-slate-500">LinkedIn</dt>
         <dd className="min-w-0 break-all">
           {m.linkedin_url ? (
-            <a href={m.linkedin_url} target="_blank" rel="noopener noreferrer" className="text-blue-700 underline">
+            <a href={m.linkedin_url} target="_blank" rel="noopener noreferrer" className="text-brand-700 underline">
               {m.linkedin_url}
             </a>
           ) : (

@@ -95,7 +95,7 @@ function Person({ p, role }: { p: Member; role?: string }) {
           href={p.linkedin_url}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-blue-700 underline-offset-2 hover:underline"
+          className="text-brand-700 underline-offset-2 hover:underline"
         >
           {name} <span aria-hidden="true">↗</span>
         </a>
