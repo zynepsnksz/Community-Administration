@@ -23,8 +23,7 @@ export function UsersTab({ data }: { data: AdminData }) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-slate-600">
-        {profiles.length} kullanıcı. Kullanıcılar silinmez; mezun olan pasife alınır, geçmiş
-        kayıtları durur.
+        {profiles.length} kullanıcı.
       </p>
       {sorted.map((p) => (
         <UserCard key={p.id} profile={p} data={data} isSelf={p.id === authz.id} />

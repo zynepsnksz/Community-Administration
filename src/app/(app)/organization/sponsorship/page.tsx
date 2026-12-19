@@ -242,7 +242,7 @@ export default async function SponsorshipPage() {
           )}
         </div>
         {files.length === 0 ? (
-          <p className="text-sm text-slate-500">Henüz dosya yok. Sunum ve teklif dosyalarının linklerini buraya ekleyin.</p>
+          <p className="text-sm text-slate-500">Henüz dosya yok.</p>
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {files.map((f) => (

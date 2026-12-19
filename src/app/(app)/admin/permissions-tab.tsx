@@ -8,11 +8,6 @@ export function PermissionsTab({ data }: { data: AdminData }) {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-slate-600">
-        Kampüs Elçisi her şeyi onaysız yapar. Aşağıdaki tablo diğer rollerin yetkilerini
-        gösterir. Komite rolleri sadece kendi komitelerinde geçerlidir.
-      </p>
-
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">

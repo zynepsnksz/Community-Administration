@@ -171,7 +171,7 @@ function BroadcastCard({ item, authz }: { item: ArchiveLink; authz: AuthzUser })
                     <input type="hidden" name="id" value={item.id} />
                     <input name="cover" type="file" required accept="image/jpeg,image/png,image/webp" className="text-sm" />
                   </ActionForm>
-                  <p className="text-xs text-slate-500">JPG, PNG ya da WEBP, en fazla 2 MB. Yüklemezsen videonun YouTube görseli görünür.</p>
+                  <p className="text-xs text-slate-500">JPG, PNG ya da WEBP, en fazla 2 MB.</p>
                   {item.cover_url && (
                     <ActionForm action={removeLinkCover} submitLabel="Kapağı kaldır" danger>
                       <input type="hidden" name="id" value={item.id} />

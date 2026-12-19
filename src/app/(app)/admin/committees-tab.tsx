@@ -11,11 +11,6 @@ export function CommitteesTab({ data }: { data: AdminData }) {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-slate-600">
-        Komiteler silinmez, arşivlenir; geçmiş kayıtları durur. Arşivlenen komitedeki roller
-        yetki vermez. Sıra, menülerde ve listelerde görünme sırasıdır.
-      </p>
-
       {can(authz, "committee.create") && (
         <ActionForm action={createCommittee} submitLabel="Komite ekle">
           <input

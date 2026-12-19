@@ -142,7 +142,6 @@ function GuestCard({ s, authz, youtubeId }: { s: Suggestion; authz: AuthzUser; y
                   <Labeled label="Neden? (öneren kişiye bildirim olarak gider)">
                     <textarea name="reason" required rows={3} className={inputClass} />
                   </Labeled>
-                  <p className="text-xs text-slate-500">Konuk listeden çıkar.</p>
                   {pending}
                 </ActionForm>
               </Modal>

@@ -148,7 +148,7 @@ export function AssignTaskButton({ committeeId, members }: { committeeId: string
     <Modal label="+ Görev ata" title="Görev ata" variant="primary">
       {members.length === 0 ? (
         <p className="text-sm text-slate-600">
-          Komitede henüz üye yok. Üyeleri Yönetim → Kullanıcılar&apos;dan komiteye ekle.
+          Komitede henüz üye yok.
         </p>
       ) : (
         <ActionForm action={addTask} submitLabel="Ata" resetOnSuccess className="grid gap-3">

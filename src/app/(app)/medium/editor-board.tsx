@@ -120,7 +120,6 @@ function PostCard({
         {waiting && canClaim && (
           <ActionForm action={claimPost} submitLabel="İncelemeye başla">
             <input type="hidden" name="id" value={post.id} />
-            <span className="text-sm text-slate-500">Seni editör yapar, durum &quot;İncelemeye alındı&quot; olur.</span>
           </ActionForm>
         )}
 
