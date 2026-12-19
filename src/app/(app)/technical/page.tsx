@@ -1,4 +1,6 @@
+import { redirect } from "next/navigation";
 import { getAuthzUser } from "@/lib/authz";
+import { canSeeCommitteePage } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { loadCommitteeTasks } from "../_committee/load";
 import { TaskBoard } from "../_committee/task-board";
@@ -24,6 +26,7 @@ export default async function TechnicalPage() {
       .select("id, title, description, has_similar, similar_url, similar_note, suggested_by, created_at, suggester:profiles(full_name)")
       .order("created_at", { ascending: false }),
   ]);
+  if (!canSeeCommitteePage(authz, committee?.id)) redirect("/");
 
   return (
     <div className="space-y-10">

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { ActionForm, inputClass } from "@/components/action-form";
 import { Modal } from "@/components/modal";
+import { redirect } from "next/navigation";
 import { getAuthzUser } from "@/lib/authz";
 import { FAST_BONUS, FAST_HOURS, POINTS_PER_TASK, pointsBoard } from "@/lib/leaderboard";
-import { isCommitteeLead } from "@/lib/permissions";
+import { canSeeSocialPage, isCommitteeLead } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { requestDesign } from "../_committee/actions";
 import { loadCommitteeTasks } from "../_committee/load";
@@ -20,6 +21,8 @@ export default async function SocialPage() {
     loadCommitteeTasks("social-media"),
     supabase.from("committees").select("id, name, slug").eq("is_active", true).order("sort_order"),
   ]);
+
+  if (!canSeeSocialPage(authz, committee?.id)) redirect("/");
 
   // "Tasarım iste": heads for their own committee; the ambassador and the
   // assistant for any committee.

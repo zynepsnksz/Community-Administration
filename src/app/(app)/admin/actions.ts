@@ -51,12 +51,24 @@ export async function setGlobalRole(_prev: ActionState, formData: FormData) {
   });
 }
 
+// Sets the role in one committee. With "Komite değiştir" ticked, the person
+// then leaves their other committees, so changing a committee is a move.
 export async function setCommitteeRole(_prev: ActionState, formData: FormData) {
-  return run("admin_set_committee_role", {
-    p_user_id: str(formData, "user_id"),
-    p_committee_id: str(formData, "committee_id"),
-    p_role: str(formData, "role") || null,
+  const userId = str(formData, "user_id");
+  const committeeId = str(formData, "committee_id");
+  const role = str(formData, "role") || null;
+  const result = await run("admin_set_committee_role", {
+    p_user_id: userId,
+    p_committee_id: committeeId,
+    p_role: role,
   });
+  if (result.error || !role || formData.get("move") !== "on") return result;
+  for (const other of formData.getAll("other_committee_id").map(String)) {
+    if (other === committeeId) continue;
+    const left = await run("admin_set_committee_role", { p_user_id: userId, p_committee_id: other, p_role: null });
+    if (left.error) return left;
+  }
+  return result;
 }
 
 export async function setActive(_prev: ActionState, formData: FormData) {
