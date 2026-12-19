@@ -2,7 +2,9 @@ import Link from "next/link";
 import { ActionForm, inputClass } from "@/components/action-form";
 import { Badge } from "@/components/badge";
 import { Modal } from "@/components/modal";
+import { redirect } from "next/navigation";
 import { getAuthzUser } from "@/lib/authz";
+import { canSeeCommitteePage } from "@/lib/permissions";
 import { formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { Labeled } from "../../_committee/task-board";
@@ -63,6 +65,7 @@ export default async function SponsorshipPage() {
   const eventTitle = new Map(events.map((e) => [e.id, e.title]));
 
   const orgId = committee?.id ?? null;
+  if (!canSeeCommitteePage(authz, orgId)) redirect("/");
   const worker = isOrgWorker(authz, orgId);
   const lead = isOrgLead(authz, orgId);
 

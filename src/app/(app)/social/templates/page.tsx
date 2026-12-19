@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { ActionForm, inputClass } from "@/components/action-form";
 import { Modal } from "@/components/modal";
+import { redirect } from "next/navigation";
 import { getAuthzUser } from "@/lib/authz";
-import { isCommitteeInsider, isCommitteeLead } from "@/lib/permissions";
+import { canSeeCommitteePage, isCommitteeInsider, isCommitteeLead } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { addTemplate, deleteTemplate } from "../../_committee/actions";
 import { Labeled } from "../../_committee/task-board";
@@ -20,6 +21,7 @@ export default async function TemplatesPage() {
   ]);
   const templates = (rows ?? []) as Template[];
   const committeeId = committee?.id ?? null;
+  if (!canSeeCommitteePage(authz, committeeId)) redirect("/");
   const canAdd = authz.globalRole === "ambassador_assistant" || isCommitteeInsider(authz, committeeId);
   const lead = isCommitteeLead(authz, committeeId);
 

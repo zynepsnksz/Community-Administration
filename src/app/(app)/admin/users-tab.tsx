@@ -47,6 +47,10 @@ function UserCard({ profile: p, data, isSelf }: { profile: AdminProfile; data: A
     ? []
     : committees.filter((c) => c.is_active && can(authz, "user.set_committee_role", c.id));
 
+  // Current committees this viewer may take the person out of: left when the
+  // committee is changed with "Komite değiştir" ticked.
+  const movable = memberships.filter((m) => editableCommittees.some((c) => c.id === m.committee_id));
+
   const canGlobal = !protectedUser && can(authz, "user.set_global_role");
   const activeAction = p.is_active ? "user.deactivate" : "user.reactivate";
   const canActive = !protectedUser && can(authz, activeAction);
@@ -109,6 +113,15 @@ function UserCard({ profile: p, data, isSelf }: { profile: AdminProfile; data: A
                   <option value="core">{COMMITTEE_ROLE_LABELS.core}</option>
                   <option value="">Komiteden çıkar</option>
                 </select>
+                {movable.length > 0 && (
+                  <label className="flex items-center gap-2 text-sm text-slate-600">
+                    <input type="checkbox" name="move" defaultChecked />
+                    Komite değiştir: {movable.map((m) => committeeName(m.committee_id)).join(", ")} komitesinden çıkar
+                  </label>
+                )}
+                {movable.map((m) => (
+                  <input key={m.committee_id} type="hidden" name="other_committee_id" value={m.committee_id} />
+                ))}
                 <ApprovalHint show={requiresApproval(authz, "user.set_committee_role", editableCommittees[0].id)} />
               </ActionForm>
             )}

@@ -2,9 +2,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ActionForm, inputClass } from "@/components/action-form";
 import { Modal } from "@/components/modal";
+import { redirect } from "next/navigation";
 import { getAuthzUser } from "@/lib/authz";
 import { formatDate } from "@/lib/format";
-import { isCommitteeLead } from "@/lib/permissions";
+import { canSeeCommitteePage, isCommitteeLead } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { loadCommitteeTasks } from "../_committee/load";
 import { AssignTaskButton, Labeled, TaskBoard, type TaskStatus } from "../_committee/task-board";
@@ -68,6 +69,7 @@ export default async function OrganizationPage() {
       .eq("status", "approved")
       .order("event_date"),
   ]);
+  if (!canSeeCommitteePage(authz, committee?.id)) redirect("/");
   const events = (eventRows ?? []) as EventRow[];
   const ids = events.map((e) => e.id);
   const socialId = committeeRows?.find((c) => c.slug === "social-media")?.id;

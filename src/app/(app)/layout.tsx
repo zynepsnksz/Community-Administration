@@ -4,7 +4,7 @@ import { Sidebar, type NavItem } from "@/components/sidebar";
 import { getAuthzUser } from "@/lib/authz";
 import { isAuthSkipped } from "@/lib/dev-skip-auth";
 import { GLOBAL_ROLE_LABELS } from "@/lib/labels";
-import { can } from "@/lib/permissions";
+import { can, canSeeCommitteePage, canSeeSocialPage } from "@/lib/permissions";
 import { visibleAccessories, type PetColor, type Species } from "@/lib/pets";
 import { SIDEBAR_COOKIE } from "@/lib/sidebar";
 import { createClient } from "@/lib/supabase/server";
@@ -66,15 +66,26 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     }
   }
 
+  // Committee pages: a member sees only their own committee (the ambassador
+  // and the assistant see all; committee heads also see Sosyal Medya, where
+  // they ask for designs). The pages check the same.
+  const committeeIds: Record<string, string> = {};
+  if (!isAuthSkipped) {
+    const supabase = await createClient();
+    const { data: rows } = await supabase.from("committees").select("id, slug").eq("is_active", true);
+    for (const c of rows ?? []) committeeIds[c.slug as string] = c.id as string;
+  }
+  const sees = (slug: string) => canSeeCommitteePage(authz, committeeIds[slug]);
+
   const nav: NavItem[] = [
     { href: "/", label: "Dashboard", icon: "🏠", show: true },
     { href: "/notifications", label: "Bildirimler", icon: "🔔", show: true, badge: unreadCount },
     { href: "/youtube", label: "YouTube", icon: "▶", show: true },
     { href: "/medium", label: "Medium", icon: "✎", show: true },
-    { href: "/social", label: "Sosyal Medya", icon: "📱", show: true },
-    { href: "/pr", label: "PR", icon: "📣", show: true },
-    { href: "/technical", label: "Teknik", icon: "🛠", show: true },
-    { href: "/organization", label: "Organizasyon", icon: "🎪", show: true },
+    { href: "/social", label: "Sosyal Medya", icon: "📱", show: canSeeSocialPage(authz, committeeIds["social-media"]) },
+    { href: "/pr", label: "PR", icon: "📣", show: sees("pr") },
+    { href: "/technical", label: "Teknik", icon: "🛠", show: sees("technical") },
+    { href: "/organization", label: "Organizasyon", icon: "🎪", show: sees("organization") },
     { href: "/reports", label: "Raporlar", icon: "📄", show: true },
     { href: "/members", label: "Üyeler", icon: "👥", show: true },
     { href: "/admin", label: "Yönetim", icon: "⚙", show: can(authz, "admin.view"), badge: pendingCount },
