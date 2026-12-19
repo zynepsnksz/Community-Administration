@@ -109,3 +109,48 @@ test("sponsorship files: committee adds https links; adder or head deletes", asy
   const n = await scalar(u.member, `select count(*)::int from public.sponsorship_files`);
   assert.equal(n, 0);
 });
+
+// 0027: several people on a task; poster link and form link from Organizasyon.
+test("task parts: the head adds people with their part; each ticks their own", async () => {
+  const id = await addEvent("Sınıf Turu");
+  const prId = await t.committeeId("pr");
+  u.prCore = u.prCore ?? await t.addUser({ email: "prcore@x.com", committees: { pr: "core" } });
+  u.prCore2 = u.prCore2 ?? await t.addUser({ email: "prcore2@x.com", committees: { pr: "core" } });
+  const [task] = (await t.db.query(
+    `select id from public.committee_tasks where committee_id = $1 and source = 'event' and source_id = $2`,
+    [prId, id])).rows;
+
+  assert.match(await err(u.prCore, `select public.task_part_add($1, $2, '1. sınıf')`, [task.id, u.prCore]) ?? "",
+    /NOT_ALLOWED/);
+  assert.match(await err(u.prHead, `select public.task_part_add($1, $2, '1. sınıf')`, [task.id, u.orgCore]) ?? "",
+    /INVALID_ASSIGNEE/);
+  const p1 = await scalar(u.prHead, `select public.task_part_add($1, $2, '1. sınıf')`, [task.id, u.prCore]);
+  const p2 = await scalar(u.prHead, `select public.task_part_add($1, $2, '2. sınıf')`, [task.id, u.prCore2]);
+  assert.match(await err(u.prHead, `select public.task_part_add($1, $2, '2. sınıf')`, [task.id, u.prCore2]) ?? "",
+    /DUPLICATE_PART/);
+  const [after] = (await t.db.query(`select status, assignee_id from public.committee_tasks where id = $1`, [task.id])).rows;
+  assert.equal(after.status, "assigned");
+  assert.equal(after.assignee_id, u.prCore);
+
+  assert.match(await err(u.prCore, `select public.task_part_set_done($1, true)`, [p2]) ?? "", /NOT_ALLOWED/);
+  assert.equal(await err(u.prCore2, `select public.task_part_set_done($1, true)`, [p2]), null);
+  assert.equal(await err(u.ambassador, `select public.task_part_set_done($1, true)`, [p1]), null);
+  const done = await scalar(u.member, `select count(*)::int from public.committee_task_parts where done`);
+  assert.equal(done, 2);
+  assert.match(await err(u.prCore, `select public.task_part_delete($1)`, [p1]) ?? "", /NOT_ALLOWED/);
+  assert.equal(await err(u.prHead, `select public.task_part_delete($1)`, [p1]), null);
+});
+
+test("poster link and form link: Organizasyon members set them", async () => {
+  const id = await addEvent("Poster Günü");
+  assert.match(await err(u.member, `select public.event_set_poster($1, 'https://canva.com/x')`, [id]) ?? "", /NOT_ALLOWED/);
+  assert.match(await err(u.orgCore, `select public.event_set_poster($1, 'javascript:x')`, [id]) ?? "", /INVALID_URL/);
+  assert.equal(await err(u.orgCore, `select public.event_set_poster($1, 'https://canva.com/x')`, [id]), null);
+  assert.equal(await err(u.orgCore, `select public.event_set_form($1, 'https://forms.gle/x')`, [id]), null);
+  assert.match(await err(u.member, `select public.event_set_form($1, 'https://forms.gle/y')`, [id]) ?? "", /NOT_ALLOWED/);
+  const [row] = (await t.db.query(
+    `select l.poster_url, e.form_url from public.calendar_events e join public.event_logistics l on l.event_id = e.id where e.id = $1`,
+    [id])).rows;
+  assert.equal(row.poster_url, "https://canva.com/x");
+  assert.equal(row.form_url, "https://forms.gle/x");
+});

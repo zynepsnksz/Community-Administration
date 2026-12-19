@@ -8,7 +8,10 @@ import { isCommitteeInsider, isCommitteeLead, type AuthzUser, type CommitteeRole
 import {
   addTask,
   addTaskComment,
+  addTaskPart,
   assignTask,
+  deleteTaskPart,
+  setTaskPartDone,
   setTaskShared,
   deleteTask,
   deleteTaskComment,
@@ -26,6 +29,16 @@ export type TaskComment = {
   body: string;
   created_at: string;
   author: { full_name: string } | null;
+};
+
+// Another person on the task, with their part (e.g. "1. sınıf grubu").
+export type TaskPart = {
+  id: string;
+  assignee_id: string;
+  label: string;
+  done: boolean;
+  created_at: string;
+  assignee: { full_name: string } | null;
 };
 
 export type Task = {
@@ -50,6 +63,9 @@ export type Task = {
   comments: TaskComment[];
   // Sign-up form of the event the task came from (calendar).
   form_url?: string | null;
+  parts?: TaskPart[];
+  // For event tasks outside Sosyal Medya: whether Sosyal Medya shared the post.
+  social_share?: { linkedin: boolean; instagram: boolean } | null;
 };
 
 export type CommitteeMember = {
@@ -186,6 +202,9 @@ function TaskCard({
   const canShare = isCommitteeInsider(authz, t.committee_id);
   const source = SOURCE_LABELS[t.source];
   const overdue = t.status !== "done" && !!t.due_date && t.due_date < new Date().toISOString().slice(0, 10);
+  const parts = t.parts ?? [];
+  const partsDone = parts.filter((p) => p.done).length;
+  const extraPeople = new Set(parts.map((p) => p.assignee_id).filter((id) => id !== t.assignee_id)).size;
 
   const label = (
     <>
@@ -196,6 +215,7 @@ function TaskCard({
         <span className="block truncate text-xs text-slate-500">
           {t.assignee_id ? t.assignee?.full_name || "?" : "Kimseye atanmadı"}
           {isMine && " (sen)"}
+          {extraPeople > 0 && ` +${extraPeople} kişi`}
           {source && ` · ${source}`}
           {t.event_name && ` · ${t.event_name}`}
           {t.due_date && (
@@ -206,6 +226,11 @@ function TaskCard({
       {withShareChecks && (t.shared_linkedin || t.shared_instagram) && (
         <span className="hidden shrink-0 text-xs text-slate-500 sm:inline">
           {t.shared_linkedin && "in ✓"} {t.shared_instagram && "ig ✓"}
+        </span>
+      )}
+      {parts.length > 0 && (
+        <span className="shrink-0 text-xs text-slate-500" aria-label={`${partsDone}/${parts.length} kısım tamam`}>
+          👥 {partsDone}/{parts.length}
         </span>
       )}
       {t.comments.length > 0 && (
@@ -290,6 +315,17 @@ function TaskCard({
               </select>
             </ActionForm>
           )}
+        </div>
+      )}
+
+      <TaskParts task={t} members={members} authz={authz} lead={lead} />
+
+      {!withShareChecks && t.social_share && (
+        <div className="space-y-1 border-t border-slate-100 pt-3 text-sm">
+          <p className="font-medium">Sosyal Medya paylaşımı</p>
+          <p className="text-slate-600">
+            {t.social_share.linkedin ? "☑" : "☐"} LinkedIn · {t.social_share.instagram ? "☑" : "☐"} Instagram
+          </p>
         </div>
       )}
 
@@ -393,6 +429,68 @@ function TaskCard({
         </details>
       )}
     </Modal>
+  );
+}
+
+// People on the task besides (or with) its assignee, each with their part.
+// The head adds and removes them; each person ticks their own part.
+export function TaskParts({
+  task: t,
+  members,
+  authz,
+  lead,
+}: {
+  task: Task;
+  members: CommitteeMember[];
+  authz: AuthzUser;
+  lead: boolean;
+}) {
+  const parts = t.parts ?? [];
+  if (!lead && parts.length === 0) return null;
+  return (
+    <div className="space-y-2 border-t border-slate-100 pt-3">
+      <p className="text-sm font-medium">
+        Kişiler{parts.length > 0 && ` (${parts.filter((p) => p.done).length}/${parts.length} tamam)`}
+      </p>
+      {parts.length > 0 && (
+        <ul className="space-y-1.5">
+          {parts.map((p) => (
+            <li key={p.id} className="flex flex-wrap items-center gap-2 text-sm">
+              {p.assignee_id === authz.id || lead ? (
+                <ActionForm action={setTaskPartDone} submitLabel={p.done ? "☑" : "☐"}>
+                  <input type="hidden" name="id" value={p.id} />
+                  <input type="hidden" name="done" value={p.done ? "false" : "true"} />
+                </ActionForm>
+              ) : (
+                <span aria-hidden="true">{p.done ? "☑" : "☐"}</span>
+              )}
+              <span className={`min-w-0 flex-1 break-words ${p.done ? "text-slate-500 line-through" : ""}`}>
+                {p.assignee?.full_name || "?"}
+                {p.assignee_id === authz.id && " (sen)"}
+                {p.label && <span className="text-slate-500"> · {p.label}</span>}
+              </span>
+              {lead && (
+                <ActionForm action={deleteTaskPart} submitLabel="Çıkar" danger confirmText="Bu kişi görevden çıkarılsın mı?">
+                  <input type="hidden" name="id" value={p.id} />
+                </ActionForm>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {lead && members.length > 0 && (
+        <ActionForm action={addTaskPart} submitLabel="+ Kişi ekle" resetOnSuccess>
+          <input type="hidden" name="task_id" value={t.id} />
+          <select name="assignee_id" required defaultValue="" aria-label="Kim" className={`${inputClass} min-w-0 max-w-full`}>
+            <option value="" disabled>Üye seç</option>
+            {members.map((m) => (
+              <option key={m.user_id} value={m.user_id}>{m.profile?.full_name || "?"}</option>
+            ))}
+          </select>
+          <input name="label" placeholder="Kısmı (ör. 1. sınıf grubu)" aria-label="Kısmı" className={`${inputClass} min-w-0`} />
+        </ActionForm>
+      )}
+    </div>
   );
 }
 

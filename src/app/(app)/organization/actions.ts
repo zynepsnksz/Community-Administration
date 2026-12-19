@@ -54,3 +54,11 @@ export async function addSponsorshipFile(_prev: ActionState, formData: FormData)
 export async function deleteSponsorshipFile(_prev: ActionState, formData: FormData) {
   return runRpc("sponsorship_file_delete", { p_id: str(formData, "id") }, PATHS);
 }
+
+export async function setEventPoster(_prev: ActionState, formData: FormData) {
+  return runRpc("event_set_poster", { p_event_id: str(formData, "event_id"), p_url: str(formData, "poster_url") }, PATHS);
+}
+
+export async function setEventFormLink(_prev: ActionState, formData: FormData) {
+  return runRpc("event_set_form", { p_id: str(formData, "id"), p_url: str(formData, "form_url") }, [...PATHS, "/", "/pr", "/social"]);
+}
