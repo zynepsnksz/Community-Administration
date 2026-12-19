@@ -52,7 +52,6 @@ export const POINT_RULES: { label: string; points: string }[] = [
   { label: "Komite görevini tamamlamak", points: "10" },
   { label: "Görevi atandıktan sonra 48 saat içinde bitirmek", points: "+5" },
   { label: "Medium yazının yayınlanması (yazara)", points: "20" },
-  { label: "Yayınlanan yazının editörlüğü", points: "5" },
   { label: "Önerdiğin YouTube konuğuyla yayın yapılması", points: "15" },
   { label: "Önerdiğin etkinliğin onaylanması", points: "5" },
   { label: "Elçi, yardımcısı veya komite başkanından teşekkür", points: "1-20" },
@@ -61,7 +60,6 @@ export const POINT_RULES: { label: string; points: string }[] = [
 export const SOURCE_LABELS: Record<string, string> = {
   task: "Görev",
   medium: "Medium yazısı",
-  medium_editor: "Medium editörlüğü",
   youtube: "YouTube konuğu",
   event: "Etkinlik önerisi",
   award: "Teşekkür",
