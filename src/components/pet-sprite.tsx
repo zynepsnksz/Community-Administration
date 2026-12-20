@@ -13,7 +13,11 @@ const ANCHORS: Record<Species, Anchors> = {
   fox: { head: [45, 17], eyes: [48.5, 25], neck: [40, 32], back: [27, 27] },
   rabbit: { head: [42, 19], eyes: [45.5, 26], neck: [37, 33], back: [27, 29] },
   penguin: { head: [34, 14.5], eyes: [38.5, 21], neck: [34, 28], back: [17, 21] },
+  canary: { head: [40, 16.5], eyes: [42.8, 23], neck: [36.5, 31], back: [25, 28] },
 };
+
+// Drawn behind the body; everything else in front.
+const BEHIND = new Set(["wings", "heartballoon"]);
 
 const CSS = `
 .pet-leg-a{animation:pet-step .36s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:top}
@@ -77,9 +81,11 @@ export function PetSprite({
       <ellipse cx="32" cy="53" rx="18" ry="2.2" fill="#0F172A" opacity=".12" />
       <g transform={facing === "left" ? "translate(64 0) scale(-1 1)" : undefined}>
         <g className={happy ? "pet-hop" : undefined}>
+          {accessories.filter((id) => BEHIND.has(id)).map((id) => (
+            <AccessoryShape key={id} id={id} anchors={a} />
+          ))}
           <Body species={species} fur={palette.fur} shade={palette.shade} />
-          {accessories.includes("cape") && <Cape at={a.back} />}
-          {accessories.map((id) => (
+          {accessories.filter((id) => !BEHIND.has(id)).map((id) => (
             <AccessoryShape key={id} id={id} anchors={a} />
           ))}
         </g>
@@ -91,6 +97,7 @@ export function PetSprite({
 function Body({ species, fur, shade }: { species: Species; fur: string; shade: string }) {
   if (species === "penguin") return <Penguin fur={fur} shade={shade} />;
   if (species === "rabbit") return <Rabbit fur={fur} shade={shade} />;
+  if (species === "canary") return <Canary fur={fur} shade={shade} />;
   return <Quadruped species={species} fur={fur} shade={shade} />;
 }
 
@@ -201,111 +208,393 @@ function Penguin({ fur, shade }: { fur: string; shade: string }) {
   );
 }
 
-function Cape({ at: [x, y] }: { at: Point }) {
+function Canary({ fur, shade }: { fur: string; shade: string }) {
+  const beak = "#F59E0B";
   return (
     <g>
-      <path
-        d={`M${x + 12} ${y + 3} C ${x + 3} ${y - 3}, ${x - 7} ${y - 2}, ${x - 13} ${y + 7} L ${x - 8} ${y + 13} C ${x - 3} ${y + 8}, ${x + 5} ${y + 7}, ${x + 12} ${y + 6} Z`}
-        fill="#7C3AED"
-      />
-      <path d={`M${x - 13} ${y + 7} L ${x - 8} ${y + 13}`} stroke="#5B21B6" strokeWidth="1" />
-      <circle cx={x + 12} cy={y + 4.5} r="1.7" fill="#FACC15" />
+      {/* tail feathers */}
+      <path className="pet-tail" d="M19 37 L 6 39 L 8 42 L 5 44 L 19 42 Z" fill={shade} />
+      {/* legs */}
+      <g stroke={beak} strokeWidth="1.3" strokeLinecap="round" fill="none">
+        <path className="pet-leg-a" d="M28 44 L 27.5 51 M 26 51 H 30" />
+        <path className="pet-leg-b" d="M33 44 L 33.5 51 M 32 51 H 36" />
+      </g>
+      <ellipse cx="29" cy="36" rx="12.5" ry="10" fill={fur} />
+      <ellipse cx="33" cy="40" rx="7" ry="5" fill="#FFFFFF" opacity=".35" />
+      {/* wing */}
+      <path d="M20 33 C 24 28, 32 29, 34 35 C 31 39, 24 40, 20 33 Z" fill={shade} />
+      <path d="M23 34.5 C 26 33, 29 33.5, 31 35.5" stroke={fur} strokeWidth=".8" fill="none" opacity=".8" />
+      <g className="pet-head">
+        <path d="M38 17 C 37 13.5, 39 12.5, 40 15.5 C 40.5 12, 42.5 12.5, 41.5 16.5" fill={fur} stroke={shade} strokeWidth=".6" />
+        <circle cx="40" cy="24" r="8" fill={fur} />
+        <ellipse className="pet-eye" cx="42.8" cy="23" rx="1.4" ry="1.8" fill={INK} />
+        <circle cx="43.3" cy="22.3" r=".5" fill="#fff" />
+        <path d="M46.8 22.6 L 52 24.6 L 46.8 26.6 Z" fill={beak} />
+        <path d="M46.8 24.6 L 51 24.6" stroke="#B45309" strokeWidth=".5" />
+        <circle cx="42" cy="27.3" r="1.6" fill={PINK} opacity=".6" />
+      </g>
     </g>
   );
 }
+
+// A heart centred on 0,0, about 6 wide.
+const HEART = "M0 2.6 C -3.6 0.2, -3.4 -2.8, -1.4 -2.8 C -0.6 -2.8, 0 -2.2, 0 -1.6 C 0 -2.2, 0.6 -2.8, 1.4 -2.8 C 3.4 -2.8, 3.6 0.2, 0 2.6 Z";
+const star = (cx: number, cy: number, r: number) =>
+  Array.from({ length: 10 }, (_, i) => {
+    const rad = (Math.PI / 5) * i - Math.PI / 2;
+    const len = i % 2 === 0 ? r : r * 0.45;
+    return `${(cx + Math.cos(rad) * len).toFixed(2)},${(cy + Math.sin(rad) * len).toFixed(2)}`;
+  }).join(" ");
 
 function AccessoryShape({ id, anchors }: { id: string; anchors: Anchors }) {
   const [hx, hy] = anchors.head;
   const [ex, ey] = anchors.eyes;
   const [nx, ny] = anchors.neck;
+  const [bx, by] = anchors.back;
+  const at = (x: number, y: number, rotate = 0) => `translate(${x} ${y})${rotate ? ` rotate(${rotate})` : ""}`;
   switch (id) {
+    // ---- head ----
     case "bow":
       return (
-        <g transform={`translate(${hx + 4} ${hy + 1}) rotate(15)`}>
-          <polygon points="0,0 -5,-3.5 -5,3.5" fill="#EC4899" />
-          <polygon points="0,0 5,-3.5 5,3.5" fill="#EC4899" />
-          <circle r="1.6" fill="#BE185D" />
+        <g transform={at(hx + 4, hy + 1, 15)}>
+          <path d="M-1 1 L -3 6 L -1.5 5.4 L -0.4 6.6 Z" fill="#DB2777" />
+          <path d="M1 1 L 3 6 L 1.5 5.4 L 0.4 6.6 Z" fill="#DB2777" />
+          <path d="M0 0 C -3 -5, -8 -5, -7.5 -0.5 C -7 3.5, -3 3, 0 0 Z" fill="#EC4899" />
+          <path d="M0 0 C 3 -5, 8 -5, 7.5 -0.5 C 7 3.5, 3 3, 0 0 Z" fill="#EC4899" />
+          <path d="M-6 -1.6 C -5 -3, -3.4 -2.8, -2.6 -1.6" stroke="#FBCFE8" strokeWidth=".9" fill="none" strokeLinecap="round" />
+          <circle r="1.9" fill="#BE185D" />
+          <circle cx="-.5" cy="-.6" r=".6" fill="#F9A8D4" />
+        </g>
+      );
+    case "partyhat":
+      return (
+        <g transform={at(hx, hy + 1, -10)}>
+          <polygon points="-6,1 6,1 1,-12" fill="#8B5CF6" />
+          <polygon points="-3.9,-2.9 4.5,-2.9 3.9,-4.5 -3.1,-4.5" fill="#FDE047" />
+          <polygon points="-1.7,-7.1 2.9,-7.1 2.4,-8.4 -1,-8.4" fill="#FDE047" />
+          <circle cx="-2" cy="-1" r=".7" fill="#F472B6" />
+          <circle cx="2.4" cy="-6" r=".6" fill="#22D3EE" />
+          <circle cx="1" cy="-12.6" r="2" fill="#FDE047" />
+          <rect x="7" y="-8" width="1.4" height="1.4" fill="#F472B6" transform="rotate(30 7 -8)" />
+          <rect x="-8" y="-6" width="1.2" height="1.2" fill="#22D3EE" transform="rotate(-20 -8 -6)" />
+        </g>
+      );
+    case "headphones":
+      return (
+        <g transform={at(hx, hy)}>
+          <path d="M-8 8 C -9.5 -3.5, 9.5 -3.5, 8 8" stroke="#1F2937" strokeWidth="2" fill="none" strokeLinecap="round" />
+          <path d="M-6.8 4 C -7 -1.5, 7 -1.5, 6.8 4" stroke="#4B5563" strokeWidth=".7" fill="none" />
+          <rect x="-3.8" y="4" width="7.6" height="9" rx="3.6" fill="#C7000B" />
+          <rect x="-2.4" y="5.6" width="4.8" height="5.8" rx="2.4" fill="#7F1D1D" />
+          <circle cx="-1.4" cy="6.4" r=".7" fill="#FCA5A5" />
+        </g>
+      );
+    case "cap":
+      return (
+        <g transform={at(hx, hy + 2)}>
+          <path d="M-7.5 1 C -7.5 -7.5, 7.5 -7.5, 7.5 1 Z" fill="#C7000B" />
+          <path d="M5 0.2 C 9 -0.6, 12.5 0.4, 13 1.8 C 9.5 2.6, 6.5 2.2, 4 1.6 Z" fill="#991B1B" />
+          <path d="M0 -6.3 V 0.6 M -4.8 -4.5 C -3 -2, -3 -1, -3.4 0.6" stroke="#991B1B" strokeWidth=".5" fill="none" />
+          <circle cy="-6.4" r="1" fill="#991B1B" />
+          <text x="1" y="-1.4" fontSize="3.2" fontWeight="700" fill="#fff" fontFamily="sans-serif">HSD</text>
         </g>
       );
     case "beanie":
       return (
-        <g transform={`translate(${hx} ${hy + 2})`}>
-          <path d="M-8 1 C -8 -8, 8 -8, 8 1 Z" fill="#2563EB" />
-          <rect x="-8.6" y="-0.5" width="17.2" height="3.2" rx="1.4" fill="#1E40AF" />
-          <circle cy="-7" r="2.2" fill="#F8FAFC" />
+        <g transform={at(hx, hy + 2)}>
+          <path d="M-8 1 C -8 -8.5, 8 -8.5, 8 1 Z" fill="#2563EB" />
+          {[-5, -2.5, 0, 2.5, 5].map((x) => (
+            <path key={x} d={`M${x} 0 C ${x * 0.9} -3, ${x * 0.7} -5, ${x * 0.5} -6.5`} stroke="#1D4ED8" strokeWidth=".6" fill="none" />
+          ))}
+          <rect x="-8.8" y="-0.6" width="17.6" height="3.6" rx="1.6" fill="#1E40AF" />
+          {[-6.5, -4, -1.5, 1, 3.5, 6].map((x) => (
+            <line key={x} x1={x} y1="-0.2" x2={x} y2="2.6" stroke="#3B82F6" strokeWidth=".6" />
+          ))}
+          <circle cy="-7.6" r="2.6" fill="#F8FAFC" />
+          <circle cx="-.8" cy="-8.4" r=".8" fill="#fff" />
+        </g>
+      );
+    case "tophat":
+      return (
+        <g transform={at(hx, hy + 1, -8)}>
+          <ellipse rx="9" ry="1.9" fill="#111827" />
+          <rect x="-5.5" y="-11" width="11" height="11" rx="1" fill="#1F2937" />
+          <ellipse cy="-11" rx="5.5" ry="1.2" fill="#374151" />
+          <rect x="-5.5" y="-3.2" width="11" height="2.2" fill="#C7000B" />
+          <line x1="-3.8" y1="-10" x2="-3.8" y2="-4" stroke="#4B5563" strokeWidth=".8" />
+        </g>
+      );
+    case "wizard":
+      return (
+        <g transform={at(hx, hy + 1, -6)}>
+          <ellipse rx="10" ry="2.2" fill="#1E3A8A" />
+          <path d="M-6 0 C -3 -7, -1 -12, 4 -17 C 4.5 -13, 5.2 -6, 6 0 Z" fill="#1E40AF" />
+          <path d="M4 -17 C 6 -17.5, 7.5 -16, 7 -14.5" stroke="#1E40AF" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+          <polygon points={star(-1, -4, 2)} fill="#FDE047" />
+          <polygon points={star(2.5, -10, 1.4)} fill="#FDE047" />
+          <circle cx="-3" cy="-8" r=".6" fill="#FDE047" />
+          <rect x="-6.2" y="-1.6" width="12.2" height="1.6" fill="#FDE047" opacity=".9" />
         </g>
       );
     case "crown":
       return (
-        <g transform={`translate(${hx} ${hy})`}>
-          <polygon points="-7,2 -7,-5 -3.5,-1.5 0,-7 3.5,-1.5 7,-5 7,2" fill="#FACC15" stroke="#CA8A04" strokeWidth=".6" />
-          <circle cy="-0.5" r="1.2" fill="#DC2626" />
+        <g transform={at(hx, hy)}>
+          <polygon points="-7.5,2 -7.5,-5 -3.8,-1.5 0,-8 3.8,-1.5 7.5,-5 7.5,2" fill="#FACC15" stroke="#CA8A04" strokeWidth=".6" />
+          <rect x="-7.5" y="0" width="15" height="2" fill="#EAB308" />
+          <circle cx="-7.5" cy="-5.4" r="1.1" fill="#FDE047" />
+          <circle cy="-8.4" r="1.2" fill="#FDE047" />
+          <circle cx="7.5" cy="-5.4" r="1.1" fill="#FDE047" />
+          <circle cx="-3.8" cy="1" r=".9" fill="#3B82F6" />
+          <circle cy="0.6" r="1.3" fill="#DC2626" />
+          <circle cx="3.8" cy="1" r=".9" fill="#22C55E" />
+          <path d="M-5.6 -2.6 L -4.8 -0.6" stroke="#FEF9C3" strokeWidth=".8" strokeLinecap="round" />
+        </g>
+      );
+    case "halo":
+      return (
+        <g transform={at(hx, hy - 4)}>
+          <ellipse rx="7.5" ry="2.1" fill="none" stroke="#FEF08A" strokeWidth="3.2" opacity=".55" />
+          <ellipse rx="7.5" ry="2.1" fill="none" stroke="#FACC15" strokeWidth="1.5" />
         </g>
       );
     case "newyear":
       return (
-        <g transform={`translate(${hx} ${hy + 1}) rotate(12)`}>
-          <polygon points="-7,1 7,1 2,-12" fill="#DC2626" />
-          <rect x="-8" y="-0.5" width="16" height="3" rx="1.5" fill="#F8FAFC" />
-          <circle cx="2" cy="-12.5" r="2" fill="#F8FAFC" />
+        <g transform={at(hx, hy + 1, 10)}>
+          <path d="M-7 1 C -5 -6, 0 -12, 6 -10 C 8 -9, 9 -7, 8.5 -5 C 6 -8, 3 -6, 7 1 Z" fill="#DC2626" />
+          <path d="M-3 -4 C -1 -7, 2 -9, 5 -9" stroke="#EF4444" strokeWidth=".8" fill="none" />
+          {[-7, -4.5, -2, 0.5, 3, 5.5, 7.5].map((x) => (
+            <circle key={x} cx={x} cy="1.2" r="1.7" fill="#F8FAFC" />
+          ))}
+          <circle cx="8.6" cy="-4.4" r="2.2" fill="#F8FAFC" />
+        </g>
+      );
+    case "earmuffs":
+      return (
+        <g transform={at(hx, hy)}>
+          <path d="M-8 8 C -9.5 -3.5, 9.5 -3.5, 8 8" stroke="#E5E7EB" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+          <circle cy="8.5" r="4.4" fill="#F9A8D4" />
+          {[0, 72, 144, 216, 288].map((d) => (
+            <circle key={d} cx={Math.cos((d * Math.PI) / 180) * 3.2} cy={8.5 + Math.sin((d * Math.PI) / 180) * 3.2} r="1.8" fill="#FBCFE8" />
+          ))}
+          <circle cy="8.5" r="1.8" fill="#FDF2F8" />
         </g>
       );
     case "flowers":
       return (
-        <g transform={`translate(${hx} ${hy + 1})`}>
-          {[
-            [-6, 1, "#F472B6"],
-            [-2, -1, "#FACC15"],
-            [2.5, -1, "#60A5FA"],
-            [6.5, 1, "#F472B6"],
-          ].map(([cx, cy, fill]) => (
-            <g key={`${cx}`}>
-              <circle cx={cx as number} cy={cy as number} r="2.3" fill={fill as string} />
-              <circle cx={cx as number} cy={cy as number} r=".8" fill="#FFFBEB" />
+        <g transform={at(hx, hy + 1)}>
+          <path d="M-8.5 2 Q 0 -2.5 8.5 2" stroke="#16A34A" strokeWidth="1" fill="none" />
+          <ellipse cx="-4" cy="0.5" rx="1.8" ry=".8" fill="#22C55E" transform="rotate(-25 -4 0.5)" />
+          <ellipse cx="4.5" cy="0.4" rx="1.8" ry=".8" fill="#22C55E" transform="rotate(25 4.5 0.4)" />
+          {([[-6.5, 1, "#F472B6"], [-2, -1, "#FACC15"], [2.5, -1, "#60A5FA"], [7, 1, "#F472B6"]] as const).map(([cx, cy, fill]) => (
+            <g key={cx} transform={`translate(${cx} ${cy})`}>
+              {[0, 72, 144, 216, 288].map((d) => (
+                <circle key={d} cx={Math.cos((d * Math.PI) / 180) * 1.3} cy={Math.sin((d * Math.PI) / 180) * 1.3} r="1.1" fill={fill} />
+              ))}
+              <circle r=".8" fill="#FEF3C7" />
             </g>
           ))}
-          <path d="M-8 2 Q 0 -2 8 2" stroke="#16A34A" strokeWidth=".8" fill="none" />
         </g>
       );
     case "strawhat":
       return (
-        <g transform={`translate(${hx} ${hy + 1})`}>
-          <ellipse rx="12" ry="2.6" fill="#E9C46A" stroke="#B8902F" strokeWidth=".5" />
-          <path d="M-6 0 C -6 -7, 6 -7, 6 0 Z" fill="#E9C46A" stroke="#B8902F" strokeWidth=".5" />
-          <rect x="-6" y="-2.2" width="12" height="1.8" fill="#DC2626" />
+        <g transform={at(hx, hy + 1)}>
+          <ellipse rx="12" ry="2.8" fill="#E9C46A" stroke="#B8902F" strokeWidth=".5" />
+          <ellipse rx="9" ry="1.8" fill="none" stroke="#D4A843" strokeWidth=".5" />
+          <path d="M-6 0 C -6 -7.5, 6 -7.5, 6 0 Z" fill="#EBC774" stroke="#B8902F" strokeWidth=".5" />
+          <path d="M-5 -3 H 5 M -4 -5 H 4" stroke="#D4A843" strokeWidth=".4" />
+          <rect x="-6" y="-2.4" width="12" height="2" fill="#2563EB" />
+          <circle cx="4" cy="-1.4" r="1.4" fill="#F8FAFC" />
+          <circle cx="4" cy="-1.4" r=".6" fill="#FACC15" />
         </g>
       );
     case "gradcap":
       return (
-        <g transform={`translate(${hx} ${hy})`}>
-          <rect x="-5" y="-2" width="10" height="4" rx="1" fill="#1F2937" />
-          <polygon points="-10,-3 0,-7 10,-3 0,1" fill="#111827" />
-          <path d="M0 -3 L 8 -2.5 L 8 3" stroke="#F97316" strokeWidth=".9" fill="none" />
-          <path d="M8 3 c -2 1, -1.5 3.5, 0 4 c 1.5 -0.5, 2 -3, 0 -4 Z" fill="#EA580C" />
+        <g transform={at(hx, hy)}>
+          <path d="M-5 -2 H 5 V 2 C 2 3, -2 3, -5 2 Z" fill="#1F2937" />
+          <polygon points="-10,-3 0,-7.5 10,-3 0,1.2" fill="#111827" />
+          <polygon points="-10,-3 0,-7.5 0,-6.5 -8.6,-3" fill="#374151" />
+          <circle cy="-3.2" r=".8" fill="#F97316" />
+          <path d="M0 -3.2 L 8 -2.6 L 8 3" stroke="#F97316" strokeWidth=".9" fill="none" />
+          <path d="M8 3 c -2.4 1, -1.8 4, 0 4.6 c 1.8 -0.6, 2.4 -3.6, 0 -4.6 Z" fill="#EA580C" />
+          <path d="M8 3.4 V 7.2" stroke="#9A3412" strokeWidth=".4" />
+        </g>
+      );
+    case "pumpkin":
+      return (
+        <g transform={at(hx, hy - 1)}>
+          <ellipse rx="7.4" ry="5" fill="#F97316" />
+          <ellipse rx="3.6" ry="5" fill="#FB923C" />
+          <path d="M-3.6 -4.4 C -5 -1, -5 1, -3.6 4.4 M 3.6 -4.4 C 5 -1, 5 1, 3.6 4.4" stroke="#EA580C" strokeWidth=".6" fill="none" />
+          <path d="M0 -4.8 C 0 -6.5, 1 -7.5, 2 -7.6" stroke="#15803D" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+          <path d="M1 -6.2 C 3 -8.5, 5.5 -7.5, 5.6 -6 C 4 -5.4, 2.4 -5.4, 1 -6.2 Z" fill="#22C55E" />
+        </g>
+      );
+
+    // ---- eyes ----
+    case "roundglasses":
+      return (
+        <g transform={at(ex, ey)}>
+          <circle r="3.1" fill="#E0F2FE" fillOpacity=".35" stroke="#78350F" strokeWidth=".9" />
+          <path d="M3.1 -0.4 H 5.2" stroke="#78350F" strokeWidth=".9" />
+          <path d="M-3.1 -0.6 L -7.5 -1.4" stroke="#78350F" strokeWidth=".8" />
+          <path d="M-1.6 -1.8 L -0.6 -2.3" stroke="#fff" strokeWidth=".6" strokeLinecap="round" />
         </g>
       );
     case "sunglasses":
       return (
-        <g transform={`translate(${ex} ${ey})`}>
-          <rect x="-3" y="-2.4" width="6.2" height="4.4" rx="1.8" fill="#111827" />
-          <line x1="-3" y1="-1" x2="-7" y2="-1.6" stroke="#111827" strokeWidth=".9" />
-          <line x1="-1.6" y1="-1.3" x2="0.4" y2="-1.3" stroke="#fff" strokeWidth=".6" opacity=".7" />
+        <g transform={at(ex, ey)}>
+          <path d="M-3.4 -2.4 H 3.4 C 3.6 0.5, 2.4 2.6, 0 2.6 C -2.4 2.6, -3.6 0.5, -3.4 -2.4 Z" fill="#111827" stroke="#CA8A04" strokeWidth=".5" />
+          <path d="M3.4 -2 H 5.4" stroke="#CA8A04" strokeWidth=".7" />
+          <line x1="-3.4" y1="-1.6" x2="-7.5" y2="-2" stroke="#CA8A04" strokeWidth=".7" />
+          <path d="M-2.2 -1.4 L 0.2 -1.4 M -1.6 0 L 1 -1" stroke="#fff" strokeWidth=".55" opacity=".75" strokeLinecap="round" />
         </g>
       );
+    case "heartglasses":
+      return (
+        <g transform={at(ex, ey)}>
+          <path d={HEART} transform="scale(1.25)" fill="#F43F5E" stroke="#BE123C" strokeWidth=".5" />
+          <path d="M-2 -2 L -1 -2.6" stroke="#FECDD3" strokeWidth=".6" strokeLinecap="round" />
+          <path d="M3.6 -1.4 H 5.4" stroke="#BE123C" strokeWidth=".7" />
+          <line x1="-3.6" y1="-1.4" x2="-7.5" y2="-2" stroke="#BE123C" strokeWidth=".7" />
+        </g>
+      );
+    case "vrgoggles":
+      return (
+        <g transform={at(ex, ey)}>
+          <line x1="-4" y1="-0.6" x2="-9.5" y2="-1.6" stroke="#1F2937" strokeWidth="1.6" strokeLinecap="round" />
+          <rect x="-4" y="-3.4" width="9.4" height="6.6" rx="2.2" fill="#334155" />
+          <rect x="3.6" y="-2.6" width="2.2" height="5" rx="1" fill="#38BDF8" />
+          <rect x="4" y="-2" width=".6" height="2" rx=".3" fill="#E0F2FE" />
+          <circle cx="-1.6" cy="-2.2" r=".5" fill="#22C55E" />
+        </g>
+      );
+
+    // ---- neck ----
     case "bandana":
       return (
-        <g transform={`translate(${nx} ${ny})`}>
-          <path d="M-4 -4 Q 3 -2 7 -5 L 3 5 Z" fill="#DC2626" />
-          <circle cx="1.5" cy="-1.5" r=".7" fill="#fff" />
-          <circle cx="3" cy="1.5" r=".7" fill="#fff" />
+        <g transform={at(nx, ny)}>
+          <path d="M-4.5 -4 Q 2.5 -1.6 7.5 -5 L 3.5 6 Z" fill="#DC2626" />
+          <path d="M-4.5 -4 Q 2.5 -1.6 7.5 -5 L 7 -3.4 Q 2.5 0 -4 -2.4 Z" fill="#B91C1C" />
+          <path d="M-4.5 -4 L -7 -2 L -5.2 -1.6 Z" fill="#B91C1C" />
+          {[[1.2, -0.4], [3.6, 0.4], [2.4, 2.6], [4.6, -1.6]].map(([cx, cy]) => (
+            <circle key={`${cx}${cy}`} cx={cx} cy={cy} r=".6" fill="#fff" />
+          ))}
+        </g>
+      );
+    case "bowtie":
+      return (
+        <g transform={at(nx + 2, ny - 1, -12)}>
+          <path d="M0 0 L -5 -3.4 C -6 -1, -6 1, -5 3.4 Z" fill="#1E3A8A" />
+          <path d="M0 0 L 5 -3.4 C 6 -1, 6 1, 5 3.4 Z" fill="#1E3A8A" />
+          <rect x="-1.3" y="-1.6" width="2.6" height="3.2" rx="1" fill="#1E40AF" />
+          {[[-3.4, -1], [-3.2, 1.4], [3.4, -1], [3.2, 1.4]].map(([cx, cy]) => (
+            <circle key={`${cx}${cy}`} cx={cx} cy={cy} r=".5" fill="#93C5FD" />
+          ))}
+        </g>
+      );
+    case "tie":
+      return (
+        <g transform={at(nx + 2, ny - 2, -18)}>
+          <polygon points="-1.6,-1.6 1.6,-1.6 1.1,0.8 -1.1,0.8" fill="#B91C1C" />
+          <polygon points="-1.1,0.8 1.1,0.8 2.2,8.4 0,10.4 -2.2,8.4" fill="#DC2626" />
+          <path d="M-1.4 3 L 1.6 2 M -1.8 5.6 L 1.9 4.4 M -2 8.2 L 2.1 6.8" stroke="#FCA5A5" strokeWidth=".6" />
+        </g>
+      );
+    case "medal":
+      return (
+        <g transform={at(nx + 1, ny - 3)}>
+          <polygon points="-3,-1 -0.6,-1 1.4,6 -1,6" fill="#2563EB" />
+          <polygon points="3,-1 0.6,-1 -1.4,6 1,6" fill="#DC2626" />
+          <circle cy="8.6" r="3.4" fill="#FACC15" stroke="#CA8A04" strokeWidth=".6" />
+          <polygon points={star(0, 8.6, 2)} fill="#FEF08A" />
         </g>
       );
     case "scarf":
       return (
-        <g transform={`translate(${nx} ${ny})`}>
-          <path d="M-5 -4 Q 2 -1 8 -5 L 8 -1.5 Q 2 2.5 -5 -0.5 Z" fill="#DC2626" />
-          <rect x="-1" y="-1" width="3.4" height="9" rx="1" fill="#DC2626" transform="rotate(-12)" />
-          <path d="M-1 3 h3.4 M-1 5.5 h3.4" stroke="#F8FAFC" strokeWidth=".9" transform="rotate(-12)" />
+        <g transform={at(nx, ny)}>
+          <path d="M-5 -4 Q 2 -1 8 -5 L 8 -1 Q 2 3 -5 -0.4 Z" fill="#DC2626" />
+          <path d="M-2.4 -2.6 V 1 M 2.6 -1.8 V 1.6 M 6 -3.6 V 0" stroke="#F8FAFC" strokeWidth="1" />
+          <g transform="rotate(-12)">
+            <rect x="-1" y="-1" width="3.6" height="9.5" rx="1" fill="#DC2626" />
+            <path d="M-1 3 h3.6 M-1 5.6 h3.6" stroke="#F8FAFC" strokeWidth="1" />
+            <path d="M-0.6 8.5 v1.6 M0.6 8.5 v1.6 M1.8 8.5 v1.6" stroke="#DC2626" strokeWidth=".6" />
+          </g>
+        </g>
+      );
+    case "floatie":
+      return (
+        <g transform={at(nx - 1, ny + 3)}>
+          <ellipse rx="7.5" ry="3.6" fill="none" stroke="#EF4444" strokeWidth="3.4" />
+          <ellipse rx="7.5" ry="3.6" fill="none" stroke="#F8FAFC" strokeWidth="3.4" strokeDasharray="3.6 3.6" />
+          <path d="M-5 -2.6 C -3 -3.4, -1 -3.6, 1 -3.6" stroke="#fff" strokeWidth=".7" fill="none" opacity=".8" />
+        </g>
+      );
+    case "leafscarf":
+      return (
+        <g transform={at(nx, ny)}>
+          <path d="M-5 -4 Q 2 -1 8 -5 L 8 -1 Q 2 3 -5 -0.4 Z" fill="#C2410C" />
+          <rect x="-1" y="-1" width="3.6" height="9" rx="1" fill="#C2410C" transform="rotate(-12)" />
+          {([[1, -1.6, "#FACC15"], [5, -2.4, "#F59E0B"], [0.6, 4.4, "#FACC15"]] as const).map(([x, y, fill]) => (
+            <path key={`${x}${y}`} d={`M${x} ${y} c 1.2 -1.6, 2.8 -1.2, 2.8 0 c -1 1.2, -2 1.2, -2.8 0 Z`} fill={fill} />
+          ))}
+        </g>
+      );
+
+    // ---- back ----
+    case "cape":
+      return (
+        <g>
+          <path
+            d={`M${bx + 12} ${by + 3} C ${bx + 3} ${by - 3}, ${bx - 7} ${by - 2}, ${bx - 13} ${by + 7} L ${bx - 8} ${by + 13} C ${bx - 3} ${by + 8}, ${bx + 5} ${by + 7}, ${bx + 12} ${by + 6} Z`}
+            fill="#7C3AED"
+          />
+          <path d={`M${bx - 13} ${by + 7} L ${bx - 8} ${by + 13} C ${bx - 7} ${by + 11}, ${bx - 6} ${by + 10}, ${bx - 4.5} ${by + 9.2}`} fill="#C4B5FD" opacity=".7" />
+          <path d={`M${bx + 2} ${by - 0.4} C ${bx - 3} ${by + 1}, ${bx - 7} ${by + 3}, ${bx - 9} ${by + 6}`} stroke="#A78BFA" strokeWidth=".8" fill="none" />
+          <circle cx={bx + 12} cy={by + 4.5} r="1.8" fill="#FACC15" stroke="#CA8A04" strokeWidth=".4" />
+        </g>
+      );
+    case "backpack":
+      return (
+        <g transform={at(bx - 1, by - 1)}>
+          <path d="M8 2 C 11 4, 13 6, 14 8" stroke="#92400E" strokeWidth="1.2" fill="none" />
+          <rect x="-5" y="-2" width="11" height="10" rx="3" fill="#F59E0B" />
+          <rect x="-3.6" y="3" width="8" height="4.4" rx="1.6" fill="#FBBF24" />
+          <line x1="-3.6" y1="4.4" x2="4.4" y2="4.4" stroke="#B45309" strokeWidth=".5" />
+          <rect x="-1" y="-2.8" width="4" height="1.6" rx=".8" fill="#B45309" />
+        </g>
+      );
+    case "wings":
+      return (
+        <g transform={`${at(bx + 4, by)} scale(1.25)`}>
+          <g transform="rotate(-14) translate(3 -1)" opacity=".8">
+            <path d="M0 0 C -6 -10, -15 -8, -15 -2 C -11 -3, -11 0, -13 2 C -9 1, -8 4, -10 6 C -6 4, -3 3, 0 0 Z" fill="#DBEAFE" stroke="#93C5FD" strokeWidth=".6" />
+          </g>
+          <path d="M0 0 C -6 -10, -16 -8, -16 -2 C -12 -3, -12 0, -14 2 C -10 1, -9 4, -11 6 C -6 4, -3 3, 0 0 Z" fill="#F8FAFC" stroke="#60A5FA" strokeWidth=".8" />
+          <path d="M-3 -2 C -6 -4, -9 -4, -12 -3 M -4 0 C -7 -0.5, -9 0, -11 1.4" stroke="#93C5FD" strokeWidth=".6" fill="none" />
+        </g>
+      );
+    case "heartballoon":
+      return (
+        <g transform={at(bx, by)}>
+          <path d="M0 0 C -2 -6, 2 -10, -2 -16" stroke="#64748B" strokeWidth=".5" fill="none" />
+          <g transform="translate(-2 -20) scale(1.9)">
+            <path d={HEART} fill="#F43F5E" />
+            <path d="M-1.6 -1.2 C -1.4 -1.9, -0.9 -2.1, -0.5 -1.9" stroke="#FFE4E6" strokeWidth=".4" fill="none" strokeLinecap="round" />
+          </g>
+          <path d="M-2 -15 l -0.8 1 h 1.6 Z" fill="#E11D48" />
+        </g>
+      );
+    case "butterfly":
+      return (
+        <g transform={at(bx + 1, by - 3, -10)}>
+          <ellipse cx="-2.6" cy="-2" rx="2.8" ry="2" fill="#A855F7" transform="rotate(-30 -2.6 -2)" />
+          <ellipse cx="2.6" cy="-2" rx="2.8" ry="2" fill="#C084FC" transform="rotate(30 2.6 -2)" />
+          <ellipse cx="-2" cy="1.2" rx="1.8" ry="1.4" fill="#F472B6" />
+          <ellipse cx="2" cy="1.2" rx="1.8" ry="1.4" fill="#F9A8D4" />
+          <circle cx="-2.6" cy="-2.2" r=".6" fill="#FDF4FF" />
+          <circle cx="2.6" cy="-2.2" r=".6" fill="#FDF4FF" />
+          <rect x="-.45" y="-3" width=".9" height="5.6" rx=".45" fill="#3B0764" />
+          <path d="M0 -3 L -1 -4.6 M 0 -3 L 1 -4.6" stroke="#3B0764" strokeWidth=".35" />
         </g>
       );
     default:

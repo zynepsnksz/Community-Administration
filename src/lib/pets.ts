@@ -2,8 +2,8 @@
 // 0025 (tests/pets.test.mjs checks they agree). Kept free of imports so Node
 // can load it directly in tests.
 
-export type Species = "cat" | "dog" | "rabbit" | "fox" | "penguin";
-export type PetColor = "orange" | "gray" | "black" | "white" | "brown" | "cream";
+export type Species = "cat" | "dog" | "rabbit" | "fox" | "penguin" | "canary";
+export type PetColor = "orange" | "gray" | "black" | "white" | "brown" | "cream" | "yellow";
 export type Slot = "head" | "eyes" | "neck" | "back";
 
 export const SPECIES: { id: Species; label: string }[] = [
@@ -12,6 +12,7 @@ export const SPECIES: { id: Species; label: string }[] = [
   { id: "rabbit", label: "Tavşan" },
   { id: "fox", label: "Tilki" },
   { id: "penguin", label: "Penguen" },
+  { id: "canary", label: "Kanarya" },
 ];
 
 // Main fur colour and a darker shade for ears, tail tips and shadows.
@@ -22,6 +23,7 @@ export const COLORS: { id: PetColor; label: string; fur: string; shade: string }
   { id: "white", label: "Beyaz", fur: "#F5F3EF", shade: "#CFCAC0" },
   { id: "brown", label: "Kahverengi", fur: "#9A6A45", shade: "#6B4428" },
   { id: "cream", label: "Krem", fur: "#EED9B0", shade: "#C9AE7C" },
+  { id: "yellow", label: "Sarı", fur: "#FFD43B", shade: "#E3A008" },
 ];
 
 export type Accessory = {
@@ -34,17 +36,39 @@ export type Accessory = {
 };
 
 export const ACCESSORIES: Accessory[] = [
+  // Unlocked by total points.
   { id: "bow", name: "Fiyonk", slot: "head", minPoints: 25, seasonMonths: null },
+  { id: "roundglasses", name: "Yuvarlak gözlük", slot: "eyes", minPoints: 30, seasonMonths: null },
+  { id: "partyhat", name: "Parti şapkası", slot: "head", minPoints: 40, seasonMonths: null },
   { id: "bandana", name: "Bandana", slot: "neck", minPoints: 50, seasonMonths: null },
+  { id: "bowtie", name: "Papyon", slot: "neck", minPoints: 60, seasonMonths: null },
+  { id: "headphones", name: "Kulaklık", slot: "head", minPoints: 75, seasonMonths: null },
+  { id: "backpack", name: "Sırt çantası", slot: "back", minPoints: 80, seasonMonths: null },
+  { id: "tie", name: "Kravat", slot: "neck", minPoints: 90, seasonMonths: null },
   { id: "sunglasses", name: "Güneş gözlüğü", slot: "eyes", minPoints: 100, seasonMonths: null },
+  { id: "cap", name: "HSD şapkası", slot: "head", minPoints: 120, seasonMonths: null },
   { id: "beanie", name: "Bere", slot: "head", minPoints: 200, seasonMonths: null },
+  { id: "heartglasses", name: "Kalpli gözlük", slot: "eyes", minPoints: 200, seasonMonths: null },
+  { id: "tophat", name: "Silindir şapka", slot: "head", minPoints: 250, seasonMonths: null },
+  { id: "medal", name: "Altın madalya", slot: "neck", minPoints: 250, seasonMonths: null },
+  { id: "wizard", name: "Büyücü şapkası", slot: "head", minPoints: 300, seasonMonths: null },
   { id: "cape", name: "Pelerin", slot: "back", minPoints: 350, seasonMonths: null },
+  { id: "vrgoggles", name: "VR gözlüğü", slot: "eyes", minPoints: 400, seasonMonths: null },
   { id: "crown", name: "Taç", slot: "head", minPoints: 500, seasonMonths: null },
+  { id: "wings", name: "Melek kanatları", slot: "back", minPoints: 600, seasonMonths: null },
+  { id: "halo", name: "Hale", slot: "head", minPoints: 750, seasonMonths: null },
+  // Seasonal (dönemlik): in their months, for the top 3 of this or last month.
   { id: "newyear", name: "Yılbaşı şapkası", slot: "head", minPoints: 0, seasonMonths: [12, 1] },
   { id: "scarf", name: "Kış atkısı", slot: "neck", minPoints: 0, seasonMonths: [12, 1, 2] },
+  { id: "earmuffs", name: "Peluş kulaklık", slot: "head", minPoints: 0, seasonMonths: [12, 1, 2] },
+  { id: "heartballoon", name: "Kalp balon", slot: "back", minPoints: 0, seasonMonths: [2] },
   { id: "flowers", name: "Çiçek tacı", slot: "head", minPoints: 0, seasonMonths: [3, 4, 5] },
+  { id: "butterfly", name: "Kelebek", slot: "back", minPoints: 0, seasonMonths: [4, 5] },
   { id: "strawhat", name: "Hasır şapka", slot: "head", minPoints: 0, seasonMonths: [6, 7, 8] },
+  { id: "floatie", name: "Deniz simidi", slot: "neck", minPoints: 0, seasonMonths: [6, 7, 8] },
   { id: "gradcap", name: "Sonbahar kepi", slot: "head", minPoints: 0, seasonMonths: [9, 10, 11] },
+  { id: "leafscarf", name: "Yaprak atkı", slot: "neck", minPoints: 0, seasonMonths: [9, 10, 11] },
+  { id: "pumpkin", name: "Balkabağı şapka", slot: "head", minPoints: 0, seasonMonths: [10] },
 ];
 
 // How points are earned (the SQL in private.point_events() is the source).

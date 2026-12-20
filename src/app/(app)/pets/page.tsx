@@ -121,7 +121,7 @@ export default async function PetsPage() {
                 </div>
               </dl>
               <div className="flex flex-wrap gap-2">
-                <Modal label="👗 Dolap" title={`${myPet.name} için aksesuar`} variant="primary">
+                <Modal label="👗 Dolap ve deneme kabini" title={`${myPet.name} için aksesuar`} variant="primary">
                   <Wardrobe species={myPet.species} color={myPet.color} worn={myPet.accessories} unlocked={unlocked} totalPoints={mine.totalPoints} />
                 </Modal>
                 <Modal label="Değiştir" title="Hayvanını değiştir">
