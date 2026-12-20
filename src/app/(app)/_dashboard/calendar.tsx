@@ -3,7 +3,8 @@ import { ActionForm, inputClass } from "@/components/action-form";
 import { Badge } from "@/components/badge";
 import { formatDate } from "@/lib/format";
 import { setEventForm } from "../_committee/actions";
-import { addEvent, deleteEvent, reviewEvent, setEventType, suggestEvent } from "./actions";
+import { addEvent, deleteEvent, reviewEvent, setEventDetails, setEventType, suggestEvent } from "./actions";
+import { EventTypeFields } from "./type-fields";
 
 export type CalendarEvent = {
   id: string;
@@ -11,6 +12,9 @@ export type CalendarEvent = {
   description: string;
   event_date: string;
   event_type: EventType;
+  event_time: string | null;
+  meeting_url: string | null;
+  logistics: { venue: string } | { venue: string }[] | null;
   status: "suggested" | "approved" | "rejected";
   form_url: string | null;
   suggested_by: string | null;
@@ -55,6 +59,9 @@ const MONTHS = [
   "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
 ];
 
+const venueOf = (e: CalendarEvent) =>
+  (Array.isArray(e.logistics) ? e.logistics[0]?.venue : e.logistics?.venue)?.trim() || "";
+
 const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
 
@@ -82,6 +89,7 @@ export function Calendar({
   isAmbassador,
   canSuggest,
   canSetForm = false,
+  canEditDetails = false,
 }: {
   year: number;
   month: number;
@@ -92,6 +100,7 @@ export function Calendar({
   isAmbassador: boolean;
   canSuggest: boolean;
   canSetForm?: boolean;
+  canEditDetails?: boolean;
 }) {
   const ym = `${year}-${pad(month)}`;
   const prev = month === 1 ? `${year - 1}-12` : `${year}-${pad(month - 1)}`;
@@ -205,7 +214,7 @@ export function Calendar({
           {dayEvents.length > 0 && (
             <ul className="space-y-2">
               {dayEvents.map((e) => (
-                <EventRow key={e.id} event={e} userId={userId} isAmbassador={isAmbassador} canSetForm={canSetForm} />
+                <EventRow key={e.id} event={e} userId={userId} isAmbassador={isAmbassador} canSetForm={canSetForm} canEditDetails={canEditDetails} />
               ))}
             </ul>
           )}
@@ -240,15 +249,20 @@ function EventRow({
   isAmbassador,
   showDate = false,
   canSetForm = false,
+  canEditDetails = false,
 }: {
   event: CalendarEvent;
   userId: string;
   isAmbassador: boolean;
   showDate?: boolean;
   canSetForm?: boolean;
+  canEditDetails?: boolean;
 }) {
   const canDelete = isAmbassador || (e.suggested_by === userId && e.status === "suggested");
   const canSetType = e.status !== "rejected" && canDelete;
+  const canSetDetails = e.status !== "rejected" && (canDelete || canEditDetails);
+  const online = (e.event_type ?? "face_to_face") !== "face_to_face";
+  const venue = venueOf(e);
   return (
     <li className="rounded-lg border border-slate-200 p-3 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -256,12 +270,25 @@ function EventRow({
           <p className="break-words font-medium">{e.title}</p>
           <p className="text-xs text-slate-500">
             {showDate && <>{formatDate(e.event_date)} · </>}
+            {e.event_time && <>{e.event_time.slice(0, 5)} · </>}
             {EVENT_TYPES[e.event_type ?? "face_to_face"]} · Öneren: {e.suggester?.full_name || "?"}
           </p>
         </div>
         {e.status === "suggested" && <Badge tone="amber">Onay bekliyor</Badge>}
         {e.status === "rejected" && <Badge tone="red">Reddedildi</Badge>}
       </div>
+      {online
+        ? e.meeting_url && (
+            <a
+              href={e.meeting_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-1 block truncate text-brand-700 underline hover:text-brand-800"
+            >
+              🔗 {e.meeting_url}
+            </a>
+          )
+        : venue && <p className="mt-1 break-words text-slate-700">📍 {venue}</p>}
       {e.description && <p className="mt-1 whitespace-pre-line break-words text-slate-700">{e.description}</p>}
       {e.form_url && (
         <a
@@ -279,6 +306,25 @@ function EventRow({
           <ActionForm action={setEventType} submitLabel="Kaydet" className="mt-2 flex flex-wrap items-center gap-2">
             <input type="hidden" name="id" value={e.id} />
             <TypeSelect defaultValue={e.event_type ?? "face_to_face"} />
+          </ActionForm>
+        </details>
+      )}
+      {canSetDetails && (
+        <details className="mt-2">
+          <summary className="cursor-pointer text-xs text-slate-500">{online ? "Saat ve linki düzenle" : "Saati düzenle"}</summary>
+          <ActionForm action={setEventDetails} submitLabel="Kaydet" className="mt-2 flex flex-wrap items-center gap-2">
+            <input type="hidden" name="id" value={e.id} />
+            <input name="event_time" type="time" defaultValue={e.event_time?.slice(0, 5) ?? ""} aria-label="Saat" className={`${inputClass} w-32`} />
+            {online && (
+              <input
+                name="meeting_url"
+                type="url"
+                defaultValue={e.meeting_url ?? ""}
+                placeholder="https://…"
+                aria-label="Bağlantı linki"
+                className={`${inputClass} min-w-0 flex-1`}
+              />
+            )}
           </ActionForm>
         </details>
       )}
@@ -336,7 +382,7 @@ function EventForm({
     <ActionForm action={action} submitLabel={submitLabel} resetOnSuccess className="grid gap-2 border-t border-slate-100 pt-3">
       <input type="hidden" name="date" value={date} />
       <input name="title" required placeholder="Etkinlik adı" aria-label="Etkinlik adı" className={inputClass} />
-      <TypeSelect />
+      <EventTypeFields />
       <textarea name="description" rows={2} placeholder="Açıklama (isteğe bağlı)" aria-label="Açıklama" className={inputClass} />
     </ActionForm>
   );

@@ -4,7 +4,7 @@ import { Modal } from "@/components/modal";
 import { ShowMore } from "@/components/show-more";
 import { addLink, deleteLink, removeLinkCover, setLinkCover, updateLink } from "@/app/(app)/links/actions";
 import { formatDate } from "@/lib/format";
-import { can, canAddReport, requiresApproval, type AuthzUser } from "@/lib/permissions";
+import { can, canAddReport, canManageGeneralReport, requiresApproval, type AuthzUser } from "@/lib/permissions";
 import { coverImage } from "@/lib/youtube-url";
 import { CoverImage } from "@/components/cover-image";
 
@@ -13,7 +13,7 @@ export type LinkKind = "youtube" | "medium" | "report";
 export type ArchiveLink = {
   id: string;
   kind: LinkKind;
-  committee_id: string;
+  committee_id: string | null;
   title: string;
   url: string;
   description: string;
@@ -71,12 +71,17 @@ export function LinkArchive({
   compact?: boolean;
 }) {
   const text = TEXT[kind];
-  const committeeName = (id: string) => committees.find((c) => c.id === id)?.name;
+  const committeeName = (id: string | null) => (id ? committees.find((c) => c.id === id)?.name : "Genel rapor");
   const addable = committeeId
     ? can(authz, "link.add", committeeId)
       ? committees.filter((c) => c.id === committeeId)
       : []
-    : committees.filter((c) => c.is_active && canAddReport(authz, c.id));
+    : [
+        ...(kind === "report" && canManageGeneralReport(authz)
+          ? [{ id: "general", name: "Genel rapor", is_active: true }]
+          : []),
+        ...committees.filter((c) => c.is_active && canAddReport(authz, c.id)),
+      ];
 
   if (compact) {
     return items.length === 0 ? (
@@ -205,8 +210,9 @@ function LinkCard({
   authz: AuthzUser;
   committeeName?: string;
 }) {
-  const canEdit = can(authz, "link.update", item.committee_id);
-  const canDelete = can(authz, "link.delete", item.committee_id);
+  const general = item.committee_id === null;
+  const canEdit = general ? canManageGeneralReport(authz) : can(authz, "link.update", item.committee_id);
+  const canDelete = general ? canManageGeneralReport(authz) : can(authz, "link.delete", item.committee_id);
 
   return (
     <li className="rounded-xl border border-slate-200 bg-white p-4">
@@ -251,7 +257,7 @@ function LinkCard({
                 >
                   <input type="hidden" name="id" value={item.id} />
                   <input type="hidden" name="kind" value={item.kind} />
-                  {requiresApproval(authz, "link.delete", item.committee_id) && (
+                  {!general && requiresApproval(authz, "link.delete", item.committee_id) && (
                     <span className="text-xs text-amber-700">(onaya düşer)</span>
                   )}
                 </ActionForm>

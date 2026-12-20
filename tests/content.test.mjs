@@ -80,8 +80,16 @@ test("links: committee members add in their own committee, others cannot", async
     assert.match(await err(user, `select public.link_add('report', $1, 'X', 'https://a.b', '', null)`, [youtube]),
       /NOT_ALLOWED/);
   }
-  assert.match(await err(u.ambassador, `select public.link_add('report', null, 'X', 'https://a.b', '', null)`),
-    /COMMITTEE_NOT_FOUND/);
+  // General reports (no committee, 0029): the ambassador and the assistant.
+  const general = await addLink(u.ambassador, "report", null);
+  assert.ok(await addLink(u.assistant, "report", null));
+  for (const user of [u.ytHead, u.ytCore, u.member]) {
+    assert.match(await err(user, `select public.link_add('report', null, 'X', 'https://a.b', '', null)`), /NOT_ALLOWED/);
+    assert.match(await err(user, `select public.link_update($1, 'Y', 'https://a.b', '', null)`, [general]), /NOT_ALLOWED/);
+    assert.match(await err(user, `select public.link_delete($1)`, [general]), /NOT_ALLOWED/);
+  }
+  assert.equal(await err(u.assistant, `select public.link_update($1, 'Yeni', 'https://a.b', '', null)`, [general]), null);
+  assert.equal(await err(u.assistant, `select public.link_delete($1)`, [general]), null);
   assert.match(await err(u.ambassador, `select public.link_add('video', null, 'X', 'https://a.b', '', null)`),
     /INVALID_KIND/);
 });

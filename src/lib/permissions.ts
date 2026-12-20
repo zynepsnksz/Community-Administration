@@ -90,6 +90,11 @@ export function canAddReport(user: AuthzUser, committeeId: string) {
 
 const MANAGEMENT: GlobalRole[] = ["ambassador", "ambassador_assistant"];
 
+// "Genel rapor" (no committee; migration 0029): the ambassador and the assistant.
+export function canManageGeneralReport(user: AuthzUser) {
+  return MANAGEMENT.includes(user.globalRole);
+}
+
 // Medium editor page: management and anyone in the Medium committee.
 export function canUseMediumEditor(user: AuthzUser, mediumId: string | null | undefined) {
   return MANAGEMENT.includes(user.globalRole) || (!!mediumId && !!user.committeeRoles[mediumId]);

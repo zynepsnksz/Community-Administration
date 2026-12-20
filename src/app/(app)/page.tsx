@@ -1,6 +1,6 @@
 import { getAuthzUser } from "@/lib/authz";
 import { committeesOrFallback } from "@/lib/dev-skip-auth";
-import { canSuggestEvent, isLeader, noteAudiences } from "@/lib/permissions";
+import { canSuggestEvent, isCommitteeInsider, isLeader, noteAudiences } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { Calendar, monthRange, parseMonth, type CalendarEvent } from "./_dashboard/calendar";
 import { Notes, type Note } from "./_dashboard/notes";
@@ -25,10 +25,10 @@ export default async function DashboardPage({
   const supabase = await createClient();
   const [{ data: committeeRows }, { data: eventRows }, { data: pendingRows }, { data: noteRows }] =
     await Promise.all([
-      supabase.from("committees").select("id, name, is_active").eq("is_active", true).order("sort_order"),
+      supabase.from("committees").select("id, slug, name, is_active").eq("is_active", true).order("sort_order"),
       supabase
         .from("calendar_events")
-        .select("id, title, description, event_date, event_type, status, form_url, suggested_by, suggester:profiles!calendar_events_suggested_by_fkey(full_name)")
+        .select("id, title, description, event_date, event_type, event_time, meeting_url, status, form_url, suggested_by, suggester:profiles!calendar_events_suggested_by_fkey(full_name), logistics:event_logistics(venue)")
         .gte("event_date", from)
         .lte("event_date", to)
         .order("created_at"),
@@ -36,7 +36,7 @@ export default async function DashboardPage({
       isAmbassador
         ? supabase
             .from("calendar_events")
-            .select("id, title, description, event_date, event_type, status, form_url, suggested_by, suggester:profiles!calendar_events_suggested_by_fkey(full_name)")
+            .select("id, title, description, event_date, event_type, event_time, meeting_url, status, form_url, suggested_by, suggester:profiles!calendar_events_suggested_by_fkey(full_name), logistics:event_logistics(venue)")
             .eq("status", "suggested")
             .order("event_date")
         : Promise.resolve({ data: [] }),
@@ -48,6 +48,7 @@ export default async function DashboardPage({
     ]);
 
   const committees = committeesOrFallback(committeeRows);
+  const orgId = committees.find((c) => c.slug === "organization")?.id;
   const monthEvents = (eventRows ?? []) as unknown as CalendarEvent[];
   const pending = (pendingRows ?? []) as unknown as CalendarEvent[];
   // Month events plus pending ones from other months (for the approval list).
@@ -66,6 +67,7 @@ export default async function DashboardPage({
         isAmbassador={isAmbassador}
         canSuggest={canSuggestEvent(authz)}
         canSetForm={isAmbassador || isLeader(authz)}
+        canEditDetails={authz.globalRole === "ambassador_assistant" || isCommitteeInsider(authz, orgId)}
       />
       <Notes
         notes={(noteRows ?? []) as unknown as Note[]}

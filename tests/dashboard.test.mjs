@@ -135,3 +135,32 @@ test("calendar: event type is set on suggest/add and changed by the right people
   assert.equal(await err(u.ambassador, `select public.event_set_type($1, 'youtube')`, [yt]), null);
   assert.equal(await type(yt), "youtube");
 });
+
+test("calendar: event time and online meeting link (0028)", async () => {
+  const online = await scalar(
+    u.ambassador,
+    `select public.event_add('Online sohbet', '2027-01-05', '', 'online', '19:30', 'https://meet.google.com/abc')`,
+  );
+  const f2f = await scalar(
+    u.ambassador,
+    `select public.event_add('Atölye', '2027-01-06', '', 'face_to_face', '14:00', 'https://meet.google.com/x')`,
+  );
+  const ev = async (id) => (await rows(u.member, `select event_time, meeting_url from public.calendar_events where id = $1`, [id]))[0];
+  assert.deepEqual(await ev(online), { event_time: "19:30:00", meeting_url: "https://meet.google.com/abc" });
+  // Face-to-face events keep no link (their venue comes from Organizasyon).
+  assert.deepEqual(await ev(f2f), { event_time: "14:00:00", meeting_url: null });
+
+  assert.match(
+    await err(u.ambassador, `select public.event_add('X', '2027-01-07', '', 'online', null, 'javascript:alert(1)')`),
+    /INVALID_URL/,
+  );
+  const mine = await scalar(u.ytCore, `select public.event_suggest('Yayın', '2027-01-08', '', 'youtube', '20:00', 'https://youtu.be/x')`);
+
+  // Editing: the ambassador and assistant any; a suggester only their pending one.
+  assert.equal(await err(u.ytCore, `select public.event_set_details($1, '21:00', 'https://youtu.be/y')`, [mine]), null);
+  assert.match(await err(u.ytCore, `select public.event_set_details($1, '10:00', null)`, [online]), /NOT_ALLOWED/);
+  assert.match(await err(u.member, `select public.event_set_details($1, '10:00', null)`, [online]), /NOT_ALLOWED/);
+  assert.equal(await err(u.assistant, `select public.event_set_details($1, '10:00', 'https://zoom.us/j/1')`, [online]), null);
+  assert.deepEqual(await ev(online), { event_time: "10:00:00", meeting_url: "https://zoom.us/j/1" });
+  assert.match(await err(u.ambassador, `select public.event_set_details($1, null, 'ftp://x')`, [online]), /INVALID_URL/);
+});

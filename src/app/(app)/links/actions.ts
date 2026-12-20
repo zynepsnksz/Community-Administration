@@ -17,7 +17,8 @@ export async function addLink(_prev: ActionState, formData: FormData) {
     "link_add",
     {
       p_kind: str(formData, "kind"),
-      p_committee_id: str(formData, "committee_id") || null,
+      // "general": a report without a committee (Genel rapor).
+      p_committee_id: ["", "general"].includes(str(formData, "committee_id")) ? null : str(formData, "committee_id"),
       p_title: str(formData, "title"),
       p_url: str(formData, "url"),
       p_description: str(formData, "description"),
