@@ -2,7 +2,7 @@
 // 0025 (tests/pets.test.mjs checks they agree). Kept free of imports so Node
 // can load it directly in tests.
 
-export type Species = "cat" | "dog" | "rabbit" | "fox" | "penguin" | "canary";
+export type Species = "cat" | "dog" | "rabbit" | "fox" | "penguin" | "canary" | "owl";
 export type PetColor = "orange" | "gray" | "black" | "white" | "brown" | "cream" | "yellow";
 export type Slot = "head" | "eyes" | "neck" | "back";
 
@@ -13,6 +13,7 @@ export const SPECIES: { id: Species; label: string }[] = [
   { id: "fox", label: "Tilki" },
   { id: "penguin", label: "Penguen" },
   { id: "canary", label: "Kanarya" },
+  { id: "owl", label: "Baykuş" },
 ];
 
 // Main fur colour and a darker shade for ears, tail tips and shadows.

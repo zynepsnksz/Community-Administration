@@ -14,6 +14,7 @@ const ANCHORS: Record<Species, Anchors> = {
   rabbit: { head: [42, 19], eyes: [45.5, 26], neck: [37, 33], back: [27, 29] },
   penguin: { head: [34, 14.5], eyes: [38.5, 21], neck: [34, 28], back: [17, 21] },
   canary: { head: [40, 16.5], eyes: [42.8, 23], neck: [36.5, 31], back: [25, 28] },
+  owl: { head: [34, 15.5], eyes: [39.5, 25], neck: [34.5, 32.5], back: [22, 27] },
 };
 
 // Drawn behind the body; everything else in front.
@@ -82,11 +83,11 @@ export function PetSprite({
       <g transform={facing === "left" ? "translate(64 0) scale(-1 1)" : undefined}>
         <g className={happy ? "pet-hop" : undefined}>
           {accessories.filter((id) => BEHIND.has(id)).map((id) => (
-            <AccessoryShape key={id} id={id} anchors={a} />
+            <AccessoryShape key={id} id={id} anchors={a} front={species === "owl"} />
           ))}
           <Body species={species} fur={palette.fur} shade={palette.shade} />
           {accessories.filter((id) => !BEHIND.has(id)).map((id) => (
-            <AccessoryShape key={id} id={id} anchors={a} />
+            <AccessoryShape key={id} id={id} anchors={a} front={species === "owl"} />
           ))}
         </g>
       </g>
@@ -98,6 +99,7 @@ function Body({ species, fur, shade }: { species: Species; fur: string; shade: s
   if (species === "penguin") return <Penguin fur={fur} shade={shade} />;
   if (species === "rabbit") return <Rabbit fur={fur} shade={shade} />;
   if (species === "canary") return <Canary fur={fur} shade={shade} />;
+  if (species === "owl") return <Owl fur={fur} shade={shade} />;
   return <Quadruped species={species} fur={fur} shade={shade} />;
 }
 
@@ -237,6 +239,47 @@ function Canary({ fur, shade }: { fur: string; shade: string }) {
   );
 }
 
+function Owl({ fur, shade }: { fur: string; shade: string }) {
+  const beak = "#F59E0B";
+  const belly = "#FFF4DD";
+  return (
+    <g className="pet-waddle">
+      {/* tail and feet */}
+      <path className="pet-tail" d="M22 44 L 15 49 L 21 48 L 19 51 L 26 46 Z" fill={shade} />
+      <g fill={beak}>
+        <ellipse className="pet-leg-a" cx="29.5" cy="50.6" rx="3.2" ry="1.6" />
+        <ellipse className="pet-leg-b" cx="37.5" cy="50.6" rx="3.2" ry="1.6" />
+      </g>
+      {/* body with ear tufts */}
+      <path d="M22.5 18 L 24 9.5 L 29.5 15.5 Z" fill={shade} />
+      <path d="M45.5 18 L 46 9.5 L 39.5 15.5 Z" fill={shade} />
+      <ellipse cx="34" cy="33" rx="13.5" ry="17" fill={fur} />
+      <ellipse cx="35" cy="39" rx="8.5" ry="10" fill={belly} />
+      {[[31.5, 36], [36, 35.5], [33.5, 40], [38, 40], [35, 44.5]].map(([x, y]) => (
+        <path key={`${x}${y}`} d={`M${x - 1.6} ${y} q 1.6 1.6 3.2 0`} stroke={shade} strokeWidth=".7" fill="none" opacity=".7" />
+      ))}
+      {/* wings */}
+      <ellipse cx="22.5" cy="35" rx="4" ry="10" fill={shade} transform="rotate(10 22.5 35)" />
+      <ellipse cx="46" cy="35" rx="3" ry="9" fill={shade} transform="rotate(-10 46 35)" opacity=".9" />
+      {/* face: big eyes */}
+      <g className="pet-head">
+        <ellipse cx="34.5" cy="24.5" rx="11" ry="8" fill={belly} opacity=".55" />
+        <circle cx="29.5" cy="24.5" r="5" fill="#FFFFFF" stroke={shade} strokeWidth=".8" />
+        <circle cx="39.5" cy="24.5" r="5" fill="#FFFFFF" stroke={shade} strokeWidth=".8" />
+        <ellipse className="pet-eye" cx="30.3" cy="25" rx="2.7" ry="2.9" fill={INK} />
+        <ellipse className="pet-eye" cx="40.3" cy="25" rx="2.7" ry="2.9" fill={INK} />
+        <circle cx="31.2" cy="23.8" r="1" fill="#fff" />
+        <circle cx="41.2" cy="23.8" r="1" fill="#fff" />
+        <circle cx="29.6" cy="26.2" r=".45" fill="#fff" />
+        <circle cx="39.6" cy="26.2" r=".45" fill="#fff" />
+        <path d="M33.3 27.5 L 36.7 27.5 L 35 31 Z" fill={beak} />
+        <circle cx="26.5" cy="30.2" r="1.6" fill={PINK} opacity=".55" />
+        <circle cx="43" cy="30.2" r="1.6" fill={PINK} opacity=".55" />
+      </g>
+    </g>
+  );
+}
+
 // A heart centred on 0,0, about 6 wide.
 const HEART = "M0 2.6 C -3.6 0.2, -3.4 -2.8, -1.4 -2.8 C -0.6 -2.8, 0 -2.2, 0 -1.6 C 0 -2.2, 0.6 -2.8, 1.4 -2.8 C 3.4 -2.8, 3.6 0.2, 0 2.6 Z";
 const star = (cx: number, cy: number, r: number) =>
@@ -246,7 +289,8 @@ const star = (cx: number, cy: number, r: number) =>
     return `${(cx + Math.cos(rad) * len).toFixed(2)},${(cy + Math.sin(rad) * len).toFixed(2)}`;
   }).join(" ");
 
-function AccessoryShape({ id, anchors }: { id: string; anchors: Anchors }) {
+// front: the pet faces us (owl), so ear pieces go on both sides of the head.
+function AccessoryShape({ id, anchors, front = false }: { id: string; anchors: Anchors; front?: boolean }) {
   const [hx, hy] = anchors.head;
   const [ex, ey] = anchors.eyes;
   const [nx, ny] = anchors.neck;
@@ -280,6 +324,18 @@ function AccessoryShape({ id, anchors }: { id: string; anchors: Anchors }) {
         </g>
       );
     case "headphones":
+      if (front)
+        return (
+          <g transform={at(hx, hy)}>
+            <path d="M-12 9 C -13 -4, 13 -4, 12 9" stroke="#1F2937" strokeWidth="2" fill="none" strokeLinecap="round" />
+            {[-12, 12].map((x) => (
+              <g key={x}>
+                <rect x={x - 3} y="6" width="6" height="8.5" rx="3" fill="#C7000B" />
+                <rect x={x - 1.8} y="7.6" width="3.6" height="5.4" rx="1.8" fill="#7F1D1D" />
+              </g>
+            ))}
+          </g>
+        );
       return (
         <g transform={at(hx, hy)}>
           <path d="M-8 8 C -9.5 -3.5, 9.5 -3.5, 8 8" stroke="#1F2937" strokeWidth="2" fill="none" strokeLinecap="round" />
@@ -369,6 +425,18 @@ function AccessoryShape({ id, anchors }: { id: string; anchors: Anchors }) {
         </g>
       );
     case "earmuffs":
+      if (front)
+        return (
+          <g transform={at(hx, hy)}>
+            <path d="M-12 9 C -13 -4, 13 -4, 12 9" stroke="#E5E7EB" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+            {[-12, 12].map((x) => (
+              <g key={x}>
+                <circle cx={x} cy="10" r="4" fill="#F9A8D4" />
+                <circle cx={x} cy="10" r="1.8" fill="#FDF2F8" />
+              </g>
+            ))}
+          </g>
+        );
       return (
         <g transform={at(hx, hy)}>
           <path d="M-8 8 C -9.5 -3.5, 9.5 -3.5, 8 8" stroke="#E5E7EB" strokeWidth="1.8" fill="none" strokeLinecap="round" />
