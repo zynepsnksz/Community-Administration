@@ -7,7 +7,7 @@ import { COLORS, SPECIES, type PetColor, type Species } from "@/lib/pets";
 import { adoptPet } from "./actions";
 
 const DEFAULT_COLOR: Record<Species, PetColor> = {
-  cat: "gray", dog: "brown", rabbit: "white", fox: "orange", penguin: "black", canary: "yellow", owl: "brown",
+  cat: "gray", dog: "brown", rabbit: "white", fox: "orange", penguin: "black", canary: "yellow", owl: "brown", octopus: "orange",
 };
 
 // Pick (or change) your pet: species, colour and name, with a live preview.
@@ -27,7 +27,7 @@ export function AdoptForm({
 
       <fieldset className="grid gap-2">
         <legend className="mb-1 text-sm text-slate-600">Tür</legend>
-        <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+        <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
           {SPECIES.map((s) => (
             <label
               key={s.id}

@@ -15,6 +15,7 @@ const ANCHORS: Record<Species, Anchors> = {
   penguin: { head: [34, 14.5], eyes: [38.5, 21], neck: [34, 28], back: [17, 21] },
   canary: { head: [40, 16.5], eyes: [42.8, 23], neck: [36.5, 31], back: [25, 28] },
   owl: { head: [34, 15.5], eyes: [39.5, 25], neck: [34.5, 32.5], back: [22, 27] },
+  octopus: { head: [32, 9.5], eyes: [37.5, 23], neck: [32, 32.5], back: [21, 20] },
 };
 
 // Drawn behind the body; everything else in front.
@@ -83,11 +84,11 @@ export function PetSprite({
       <g transform={facing === "left" ? "translate(64 0) scale(-1 1)" : undefined}>
         <g className={happy ? "pet-hop" : undefined}>
           {accessories.filter((id) => BEHIND.has(id)).map((id) => (
-            <AccessoryShape key={id} id={id} anchors={a} front={species === "owl"} />
+            <AccessoryShape key={id} id={id} anchors={a} front={species === "owl" || species === "octopus"} />
           ))}
           <Body species={species} fur={palette.fur} shade={palette.shade} />
           {accessories.filter((id) => !BEHIND.has(id)).map((id) => (
-            <AccessoryShape key={id} id={id} anchors={a} front={species === "owl"} />
+            <AccessoryShape key={id} id={id} anchors={a} front={species === "owl" || species === "octopus"} />
           ))}
         </g>
       </g>
@@ -100,6 +101,7 @@ function Body({ species, fur, shade }: { species: Species; fur: string; shade: s
   if (species === "rabbit") return <Rabbit fur={fur} shade={shade} />;
   if (species === "canary") return <Canary fur={fur} shade={shade} />;
   if (species === "owl") return <Owl fur={fur} shade={shade} />;
+  if (species === "octopus") return <Octopus fur={fur} shade={shade} />;
   return <Quadruped species={species} fur={fur} shade={shade} />;
 }
 
@@ -275,6 +277,44 @@ function Owl({ fur, shade }: { fur: string; shade: string }) {
         <path d="M33.3 27.5 L 36.7 27.5 L 35 31 Z" fill={beak} />
         <circle cx="26.5" cy="30.2" r="1.6" fill={PINK} opacity=".55" />
         <circle cx="43" cy="30.2" r="1.6" fill={PINK} opacity=".55" />
+      </g>
+    </g>
+  );
+}
+
+function Octopus({ fur, shade }: { fur: string; shade: string }) {
+  const arms = [
+    "M21 29 C 15 36, 23 42, 15 49",
+    "M26 31 C 23 40, 29 44, 24 51",
+    "M32 32 C 32 40, 35 45, 32 51",
+    "M38 31 C 41 40, 35 44, 40 51",
+    "M43 29 C 49 36, 41 42, 49 49",
+  ];
+  return (
+    <g>
+      {/* arms, each wiggling */}
+      {arms.map((d, i) => (
+        <g key={d} className={i % 2 ? "pet-leg-a" : "pet-leg-b"}>
+          <path d={d} stroke={fur} strokeWidth="4" fill="none" strokeLinecap="round" />
+          <path d={d} stroke={shade} strokeWidth="1.2" fill="none" strokeLinecap="round" strokeDasharray="0.1 3" opacity=".7" />
+        </g>
+      ))}
+      {/* head */}
+      <path d="M19 29 C 16 12, 26 7, 32 7 C 38 7, 48 12, 45 29 C 40 34, 24 34, 19 29 Z" fill={fur} />
+      <ellipse cx="26.5" cy="13.5" rx="3" ry="2" fill="#FFFFFF" opacity=".35" transform="rotate(-25 26.5 13.5)" />
+      <circle cx="37" cy="13" r="1.6" fill={shade} opacity=".6" />
+      <circle cx="40.5" cy="17" r="1.1" fill={shade} opacity=".6" />
+      <circle cx="34" cy="10" r=".9" fill={shade} opacity=".6" />
+      <g className="pet-head">
+        <circle cx="27" cy="23" r="4" fill="#FFFFFF" />
+        <circle cx="37.5" cy="23" r="4" fill="#FFFFFF" />
+        <ellipse className="pet-eye" cx="27.6" cy="23.4" rx="2.2" ry="2.5" fill={INK} />
+        <ellipse className="pet-eye" cx="38.1" cy="23.4" rx="2.2" ry="2.5" fill={INK} />
+        <circle cx="28.4" cy="22.4" r=".8" fill="#fff" />
+        <circle cx="38.9" cy="22.4" r=".8" fill="#fff" />
+        <path d="M30.5 28 Q 32.2 29.6 34 28" stroke={INK} strokeWidth=".8" fill="none" strokeLinecap="round" />
+        <circle cx="23.5" cy="27.5" r="1.7" fill={PINK} opacity=".6" />
+        <circle cx="41" cy="27.5" r="1.7" fill={PINK} opacity=".6" />
       </g>
     </g>
   );
