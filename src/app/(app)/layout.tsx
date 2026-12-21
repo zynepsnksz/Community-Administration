@@ -66,9 +66,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     }
   }
 
-  // Committee pages: a member sees only their own committee (the ambassador
-  // and the assistant see all; committee heads also see Sosyal Medya, where
-  // they ask for designs). The pages check the same.
+  // Committee pages: a member sees only their own committee (the ambassador,
+  // the assistant and committee heads see all). The pages check the same.
   const committeeIds: Record<string, string> = {};
   if (!isAuthSkipped) {
     const supabase = await createClient();

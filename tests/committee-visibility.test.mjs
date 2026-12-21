@@ -1,6 +1,6 @@
 // Who sees the committee pages (Sosyal Medya, PR, Teknik, Organizasyon) and
 // the matching menu items: the committee's own members, the ambassador and
-// the assistant; Sosyal Medya also every committee head (design requests).
+// the assistant, and every committee head (all committees).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -28,11 +28,14 @@ test("management sees every committee page", () => {
   }
 });
 
-test("any committee head sees Sosyal Medya, not other committees", () => {
+test("committee heads see every committee page; vice heads only their own", () => {
   const head = user("member", { [MEDIUM]: "head" });
   assert.equal(canSeeSocialPage(head, SOCIAL), true);
-  assert.equal(canSeeCommitteePage(head, ORG), false);
-  assert.equal(canSeeSocialPage(user("member", { [MEDIUM]: "vice_head" }), SOCIAL), false);
+  assert.equal(canSeeCommitteePage(head, ORG), true);
+  const vice = user("member", { [MEDIUM]: "vice_head" });
+  assert.equal(canSeeSocialPage(vice, SOCIAL), false);
+  assert.equal(canSeeCommitteePage(vice, ORG), false);
+  assert.equal(canSeeCommitteePage(vice, MEDIUM), true);
 });
 
 test("every committee page redirects those who may not see it", () => {

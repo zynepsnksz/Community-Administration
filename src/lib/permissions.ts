@@ -181,14 +181,19 @@ export function isCommitteeInsider(user: AuthzUser, committeeId: string | null |
   return user.globalRole === "ambassador" || (!!committeeId && !!user.committeeRoles[committeeId]);
 }
 
-// Committee pages (Sosyal Medya, PR, Teknik, Organizasyon): only the
-// committee's own members, the ambassador and the assistant see them. A plain
-// member sees Dashboard, Bildirimler, YouTube, Medium and their own committee.
+// Committee pages (Sosyal Medya, PR, Teknik, Organizasyon): the ambassador,
+// the assistant and every committee head see all of them; anyone else only
+// their own committee's. A plain member sees Dashboard, Bildirimler, YouTube,
+// Medium and their own committee.
 export function canSeeCommitteePage(user: AuthzUser, committeeId: string | null | undefined) {
-  return MANAGEMENT.includes(user.globalRole) || (!!committeeId && !!user.committeeRoles[committeeId]);
+  return (
+    MANAGEMENT.includes(user.globalRole) ||
+    Object.values(user.committeeRoles).includes("head") ||
+    (!!committeeId && !!user.committeeRoles[committeeId])
+  );
 }
 
-// Sosyal Medya is also open to every committee head, who asks for designs there.
+// Sosyal Medya: the same rule (heads also ask for designs there).
 export function canSeeSocialPage(user: AuthzUser, socialId: string | null | undefined) {
-  return canSeeCommitteePage(user, socialId) || Object.values(user.committeeRoles).includes("head");
+  return canSeeCommitteePage(user, socialId);
 }
