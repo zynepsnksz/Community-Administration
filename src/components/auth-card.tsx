@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Logo } from "@/components/logo";
 import type { ReactNode } from "react";
 
 export function AuthCard({ subtitle, children }: { subtitle: string; children: ReactNode }) {
@@ -7,7 +7,7 @@ export function AuthCard({ subtitle, children }: { subtitle: string; children: R
       <div className="w-full max-w-sm space-y-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="space-y-1 text-center">
           <h1 className="flex justify-center">
-            <Image src="/hsd-logo.png" alt="HSD Hitit" width={180} height={61} priority />
+            <Logo width={180} priority />
           </h1>
           <p className="text-sm text-slate-500">{subtitle}</p>
         </div>

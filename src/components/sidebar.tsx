@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Logo } from "@/components/logo";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -117,7 +117,7 @@ export function Sidebar({
           ☰
         </button>
         <Link href="/" aria-label="Ana sayfa">
-          <Image src="/hsd-logo.png" alt="HSD Hitit" width={96} height={32} priority />
+          <Logo width={96} priority />
         </Link>
       </div>
 
@@ -131,7 +131,7 @@ export function Sidebar({
           />
           <aside className="relative flex h-full w-64 flex-col border-t-4 border-brand-600 bg-white shadow-xl">
             <div className="flex items-center justify-between px-4 py-3">
-              <Image src="/hsd-logo.png" alt="HSD Hitit" width={120} height={40} />
+              <Logo width={120} />
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
@@ -155,7 +155,7 @@ export function Sidebar({
         <div className={`flex items-center px-3 py-3 ${open ? "justify-between" : "justify-center"}`}>
           {open && (
             <Link href="/" className="px-2" aria-label="Ana sayfa">
-              <Image src="/hsd-logo.png" alt="HSD Hitit" width={120} height={40} priority />
+              <Logo width={120} priority />
             </Link>
           )}
           <button

@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Dark theme is on when <html> has the "dark" class. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --font-sans: var(--font-geist-sans);
 }
